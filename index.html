@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#06090e" />
+    <title>DEAD SIGNAL</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Forest relay station"></canvas>
+    <div id="shade"></div>
+    <div id="interference"></div>
+    <section id="hud" hidden>
+      <div id="count"><i></i> FUSES <strong>0/3</strong></div>
+      <div id="dot"></div>
+      <div id="prompt" hidden><kbd>E</kbd> <span></span></div>
+      <div id="message" role="status"></div>
+    </section>
+    <main id="menu">
+      <article>
+        <div class="frequency">
+          <svg width="74" height="32" viewBox="0 0 74 32" aria-hidden="true">
+            <path
+              d="M0 16h10m4-3v6m5-10v14m5-19v24m5-17v10m5-7v4m5-18v32m5-24v16m5-14v12m5-16v20m5-13v6m4-3h11"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+          </svg>
+          87.6 MHz
+        </div>
+        <h1><canvas id="logo" width="960" height="670" aria-label="DEAD SIGNAL">DEAD SIGNAL</canvas></h1>
+        <p id="caption" hidden></p>
+        <button id="start" disabled>Loading</button>
+      </article>
+      <footer>
+        <div id="controls">
+          <span><kbd>WASD</kbd> Move</span>
+          <span
+            ><svg
+              width="16"
+              height="23"
+              viewBox="0 0 16 23"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="1" y="1" width="14" height="21" rx="7" />
+              <path d="M8 5v5" />
+            </svg>
+            Look</span
+          >
+          <span><kbd>Shift</kbd> Run</span>
+          <span><kbd>E</kbd> Interact</span>
+        </div>
+        <button id="sound" aria-label="Toggle sound" aria-pressed="true">
+          <svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M2 7h4l5-4v14l-5-4H2z" />
+            <path id="waves" d="M14 6q4 4 0 8m3-11q7 7 0 14" /></svg
+          ><span>Sound on</span>
+        </button>
+      </footer>
+    </main>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
