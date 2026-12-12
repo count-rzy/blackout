@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#06090e" />
+    <title>DEAD SIGNAL</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Лесная радиостанция"></canvas>
+    <div id="shade"></div>
+    <div id="noise"></div>
+    <div id="film" hidden><span></span></div>
+    <div id="interference"></div>
+    <section id="hud" hidden>
+      <div id="count"><i></i> <span data-text="fuses"></span> <strong>0/3</strong></div>
+      <div id="battery"><span data-text="flash"></span> <kbd data-text="rmb"></kbd>
+        <output></output>
+      </div>
+      <div id="warning" hidden></div>
+      <div id="dot"></div>
+      <div id="prompt" hidden><kbd>E</kbd> <span></span></div>
+      <div id="message" role="status"></div>
+    </section>
+    <section id="reader" hidden>
+      <div>
+        <header></header>
+        <p></p>
+        <output></output>
+        <small></small>
+      </div>
+    </section>
+    <main id="menu">
+      <article>
+        <div class="frequency">
+          <svg width="74" height="32" viewBox="0 0 74 32" aria-hidden="true">
+            <path
+              d="M0 16h10m4-3v6m5-10v14m5-19v24m5-17v10m5-7v4m5-18v32m5-24v16m5-14v12m5-16v20m5-13v6m4-3h11"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+          </svg>
+          <span data-text="frequency"></span>
+        </div>
+        <h1><canvas id="logo" width="960" height="670" aria-label="DEAD SIGNAL">DEAD SIGNAL</canvas></h1>
+        <section id="modes">
+          <h2 data-text="choose"></h2>
+          <div class="tabs">
+            <button id="normal" data-text="normal" aria-pressed="true"></button>
+            <button id="hardcore" data-text="hardcore" aria-pressed="false"></button>
+          </div>
+        </section>
+        <p id="caption"></p>
+        <button id="start" disabled>Загрузка</button>
+        <button id="home" data-text="home" hidden></button>
+      </article>
+      <aside id="settings" hidden>
+        <h2 data-text="settings"></h2>
+        <label><span data-text="language"></span>
+          <select id="language">
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <button id="sound" aria-pressed="true"></button>
+        <button id="fullscreen"></button>
+        <label><input type="checkbox" id="auto" /> <span data-text="auto"></span></label>
+        <label><input type="checkbox" id="assist" /> <span data-text="assist"></span></label>
+        <small id="notice" role="status"></small>
+        <div id="controls">
+          <span><kbd>WASD</kbd> <b data-text="move"></b></span>
+          <span><kbd data-text="rmb"></kbd> <b data-text="flash"></b></span>
+          <span><kbd>Shift</kbd> <b data-text="run"></b></span>
+          <span><kbd>Space</kbd> <b data-text="jump"></b></span>
+          <span><kbd>E</kbd> <b data-text="use"></b></span>
+        </div>
+        <small data-text="rules"></small>
+        <small id="hardRules" data-text="hardRules"></small>
+      </aside>
+      <section id="broadcast" hidden aria-labelledby="alertTitle">
+        <div>
+          <h2 id="alertTitle" data-text="alert"></h2>
+          <p data-text="alertRun"></p>
+          <p data-text="alertFive"></p>
+          <p data-text="alertMistake"></p>
+          <p data-text="alertListener"></p>
+          <strong data-text="alertSound"></strong>
+          <p data-text="alertCues"></p>
+          <div id="audioStatus" role="status"></div>
+          <button id="enable" data-text="enable" hidden></button>
+          <button id="ready" data-text="ready"></button>
+        </div>
+      </section>
+      <footer>
+        <button id="options" data-text="settings"></button>
+        <div id="languages">
+          <button id="ru">РУ</button> / <button id="en">EN</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
