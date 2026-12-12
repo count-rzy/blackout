@@ -1,0 +1,60 @@
+name: Publish DEAD SIGNAL
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dead-signal-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the game
+        uses: actions/checkout@v4
+      - name: Prepare Node.js for verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install test-only dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify game logic and physics
+        run: npm test
+      - name: Play through both difficulties in headless Chrome
+        run: npm run journey
+      - name: Package only the browser game
+        run: |
+          mkdir -p _site
+          cp index.html style.css _site/
+          cp -R src vendor _site/
+          touch _site/.nojekyll
+          test -f _site/index.html
+          test -f _site/src/main.js
+          test -f _site/vendor/three.module.min.js
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static site artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy browser game
+        id: deployment
+        uses: actions/deploy-pages@v4
