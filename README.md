@@ -127,4 +127,6 @@ Firefox needs WebGL support in headless mode. Browser CI runs Chrome only. A sep
 
 ## License
 
-DEAD SIGNAL is distributed under the [MIT License](LICENSE). Three.js is bundled under its [own MIT license](vendor/LICENSE).
+The original DEAD SIGNAL game code and assets are licensed under the [Apache License, Version 2.0](LICENSE). Copyright © 2026 Suren Ayvazyan; see [NOTICE](NOTICE).
+
+The bundled Three.js library remains under its **separate [MIT License](vendor/LICENSE)**. Changing the project's license does not change third-party licenses. Earlier copies of DEAD SIGNAL distributed under the MIT License retain the rights granted under that version.

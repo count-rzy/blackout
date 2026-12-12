@@ -1,0 +1,13 @@
+DEAD SIGNAL
+Copyright 2026 Suren Ayvazyan
+
+The original DEAD SIGNAL game code and assets are made available under the
+Apache License, Version 2.0. See the LICENSE file for the full terms.
+
+Third-party components included with this distribution:
+
+Three.js 0.160.1 (vendor/three.module.min.js)
+Copyright © 2010-2023 three.js authors
+Licensed under the MIT License. See vendor/LICENSE.
+
+Third-party licenses remain in effect for their respective components.
