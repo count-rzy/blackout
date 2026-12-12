@@ -35,7 +35,7 @@ export async function session(test, instrument, original = false) {
       const file = new URL(route.request().url()).pathname.slice(1);
       let body = original ? execFileSync('git', ['show', '086fb61:' + file], { encoding: 'utf8' }) :
         await (await route.fetch()).text();
-      if (file === 'src/main.js') body = instrument(body);
+      if (file === 'src/main.js') body = instrument(body.replaceAll('\r\n', '\n'));
       await route.fulfill({ body, contentType: 'text/javascript' });
     });
     console.log(channel, browser.version());

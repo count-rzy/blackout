@@ -1,12 +1,12 @@
 // State is independent of rendering. Locked controls never undo a solved room.
-export function puzzles() {
+export function puzzles(config) {
   const solved = [false, false, false];
   const digits = [0, 0, 0, 0];
   const switches = [false, false, false];
-  const sequence = ['bleed', 'feed', 'feed', 'bleed'];
+  const sequence = config.valves;
   let read = false, cursor = 0, pressure = 0;
   return {
-    solved, digits, switches,
+    solved, digits, switches, config,
     get cursor() { return cursor; },
     get pressure() { return pressure; },
     get read() { return read; },
@@ -16,7 +16,7 @@ export function puzzles() {
       digits[cursor] = (digits[cursor] + dy + 10) % 10;
     },
     unlock() {
-      return solved[0] ||= read && digits.join('') === '0210';
+      return solved[0] ||= read && digits.join('') === config.code;
     },
     valve(name) {
       if (solved[1]) return true;
@@ -28,8 +28,7 @@ export function puzzles() {
       if (!solved[2]) switches[i] = !switches[i];
     },
     test() {
-      const [mast, monitor, earth] = switches;
-      return solved[2] = mast && !monitor && earth;
+      return solved[2] ||= switches.every((on, i) => on === config.routing[i]);
     },
   };
 }

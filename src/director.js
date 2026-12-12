@@ -1,3 +1,5 @@
+import { normal } from './difficulty.js';
+
 // Milestones are monotonic. An unsafe stage delays the next entry, never skips it.
 const encounters = [
   ['treeline', 'front', s => s.departed, 1.85, -0.14],
@@ -25,7 +27,7 @@ function stage(view, rear, offset, range) {
       if (Math.abs(side) > half * 0.7) continue;
       const point = { x: eye.x + Math.sin(angle + side) * r, y: 1.52,
         z: eye.z + Math.cos(angle + side) * r };
-      if (clear(flat(eye), point, 0.23) && clear(eye, point)) return { point, side };
+      if (clear(flat(eye), point, 0.23) && clear(eye, point)) return { point, side, range: r };
     }
   }
 }
@@ -44,7 +46,18 @@ function visible(view, point, flash) {
     clear(eye, point);
 }
 
-export function director(sound = () => {}, random = Math.random) {
+// Intersect the centre ray with a narrow, upright torso and head. Check the
+// actual aimed height for obstruction, even when the chest is visible.
+function onBody({ eye, dir, clear = open }, point) {
+  const dx = point.x - eye.x, dz = point.z - eye.z;
+  const depth = (dx * dir.x + dz * dir.z) / (dir.x ** 2 + dir.z ** 2);
+  if (!(depth > 0)) return false;
+  const hit = { x: eye.x + dir.x * depth, y: eye.y + dir.y * depth, z: eye.z + dir.z * depth };
+  const radius = Math.min(hit.y > 1.78 ? 0.19 : 0.245, depth * Math.tan(3.5 * Math.PI / 180));
+  return hit.y >= 0.88 && hit.y <= 2.12 && distance(hit, point) <= radius && clear(eye, hit);
+}
+
+export function director(sound = () => {}, random = Math.random, difficulty = normal) {
   const completed = [];
   let charges = 5, held = false, burst = 0, cooldown = 0, active = null, death = '';
   let departed = false, visited = false, nearTower = false;
@@ -98,9 +111,11 @@ export function director(sound = () => {}, random = Math.random) {
       if (!next || cooldown > 0 || !state.outdoors ||
           !next[2]({ ...state, departed, visited, nearTower })) return;
       cooldown = 0.21;
-      const [id, kind, , wait, offset] = next;
+      const [id, kind, , originalWait, offset] = next;
       const spawn = stage(view, kind === 'rear', offset, 11 + random() * 3);
       if (!spawn) return;
+      const wait = kind === 'rear' ? difficulty.rearLimit ?? originalWait :
+        difficulty.windup(originalWait, spawn.range);
       active = { id, kind, ...spawn, age: 0, wait, phase: 'tell', index: completed.length,
         initial: Math.atan2(view.dir.x, view.dir.z), seen: 0 };
       trail.length = 0;
@@ -121,18 +136,20 @@ export function director(sound = () => {}, random = Math.random) {
     } else if (a.kind === 'rear') {
       pursue(dt, view, 5.8, 5);
       const turned = Math.cos(a.initial - Math.atan2(view.dir.x, view.dir.z)) < -0.34;
-      const seen = turned && visible(view, a.point, false);
-      a.seen = seen ? a.seen + dt : 0;
-      if (a.seen >= 0.11) repel();
-      else if (!clear(eye, a.point)) a.age -= dt;
-      else if (a.age >= a.wait) death = 'rear';
+      const precise = difficulty.rearLimit !== null;
+      const seen = turned && (precise ? onBody(view, a.point) : visible(view, a.point, false));
+      // Only credit the part of this frame before the deadline.
+      a.seen = seen ? a.seen + Math.min(dt, a.wait - a.age + dt) : 0;
+      if (a.seen + 1e-9 >= difficulty.dwell) repel();
+      else if (!precise && !clear(eye, a.point)) a.age -= dt;
+      else if (a.age + 1e-9 >= a.wait) death = 'rear';
     } else {
       const rush = a.age - a.wait;
       if (rush > 0 && a.phase === 'tell') {
         a.phase = 'rush';
         sound('rush');
       }
-      pursue(dt, view, rush > 0 ? Math.min(10, 3.2 + rush * 8) : 0, 0);
+      pursue(dt, view, rush > 0 ? difficulty.speed(rush) : 0, 0);
       if (rush > 0 && distance(eye, a.point) < 0.92 && clear(eye, a.point)) death = 'front';
     }
   }

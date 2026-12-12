@@ -1,7 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+export const defaultPort = 5173;
 
 export async function serve(port = 0) {
   const server = createServer(async (req, res) => {
@@ -16,9 +15,23 @@ export async function serve(port = 0) {
     }
     res.writeHead(404).end();
   });
-  await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
-  return { url: 'http://127.0.0.1:' + server.address().port, close: () => server.close() };
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', resolve);
+  });
+  return {
+    url: 'http://127.0.0.1:' + server.address().port,
+    close: () => new Promise(resolve => server.close(resolve)),
+  };
 }
 
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  console.log((await serve(Number(process.argv[2]) || 5174)).url);
+if (import.meta.main) {
+  const port = Number(process.argv[2] ?? defaultPort);
+  try {
+    const server = await serve(port);
+    console.log(server.url + '/');
+  } catch (error) {
+    console.error(error.code === 'EADDRINUSE' ? 'Port ' + port + ' is already in use.' : error.message);
+    process.exitCode = 1;
+  }
+}

@@ -18,5 +18,15 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: for file in src/*.js tests/*.js tests/*.mjs game.test.mjs; do node --check "$file" || exit 1; done
       - run: npm test
-      - name: Play through in headless Chrome
+      - name: Smoke and complete both difficulties in headless Chrome
         run: npm run journey
+  windows-launcher:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check Windows launcher with browser opening suppressed
+        run: node --test tests/launcher.test.mjs

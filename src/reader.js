@@ -1,21 +1,8 @@
-import { t } from './locale.js';
+import { t, story } from './locale.js';
 import { cue, voice } from './audio.js';
 import { receiver } from './puzzles.js';
 
-const notes = () => ({
-  log: [t('logTitle'),
-    t('log')],
-  pressure: [t('chartTitle'),
-    t('chart')],
-  routing: [t('wireTitle'),
-    t('wire')],
-});
-
-const tapes = () => [
-  t('tape0'),
-  t('tape1'),
-  t('tape2'),
-];
+const notes = { log: ['logTitle', 'log'], pressure: ['chartTitle', 'chart'], routing: ['wireTitle', 'wire'] };
 
 // Keep pointer lock while reading. Esc is always reserved for the pause menu.
 export function reader(state, unlock, transmit) {
@@ -43,16 +30,17 @@ export function reader(state, unlock, transmit) {
   function open(id, refresh = false) {
     page = id;
     panel.hidden = false;
-    panel.classList.toggle('display', !notes()[id]);
+    panel.classList.toggle('display', !notes[id]);
     display.textContent = '';
-    if (notes()[id]) {
+    if (notes[id]) {
       if (id === 'log') state.readLog();
-      [title.textContent, text.textContent] = notes()[id];
+      title.textContent = t(notes[id][0]);
+      text.textContent = story(notes[id][1], state.config);
       keys.textContent = t('close');
       if (!refresh) cue('paper');
     } else if (id === 'tape') {
       title.textContent = t('buffer') + (track + 1);
-      text.textContent = tapes()[track];
+      text.textContent = story('tape' + track, state.config);
       keys.textContent = track < 2 ? t('next') : t('send');
     } else if (id === 'code') {
       title.textContent = t('clock');
@@ -69,7 +57,7 @@ export function reader(state, unlock, transmit) {
     const dx = Number(['KeyD','ArrowRight'].includes(code)) - Number(['KeyA','ArrowLeft'].includes(code));
     const dy = Number(['KeyW','ArrowUp'].includes(code)) - Number(['KeyS','ArrowDown'].includes(code));
     const enter = code === 'KeyE' && !repeat;
-    if (code === 'KeyQ' || (enter && notes()[page])) return close();
+    if (code === 'KeyQ' || (enter && notes[page])) return close();
     if (page === 'code') {
       if (dx || dy) {
         state.dial(dx, dy);

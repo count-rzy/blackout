@@ -11,11 +11,12 @@ export function player(camera, walls, roads = []) {
   const direction = new T.Vector3(),
     delta = new T.Vector3();
   let feet = 0, velocity = 0, moving = false, grounded = true, support;
-  const radius = 0.29, height = 1.86;
+  let vx = 0, vz = 0;
+  const radius = 0.29, height = 1.86, jumpSpeed = 4.7;
   function jump() {
     if (!grounded) return;
     grounded = false;
-    velocity = 4.7;
+    velocity = jumpSpeed;
   }
   // Index expanded wall bounds once. Both feet and sight rays use the same grid.
   const cells = new Map();
@@ -97,9 +98,20 @@ export function player(camera, walls, roads = []) {
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
     const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const stride = (dt * (run ? 4.5 : 2.3)) / (Math.hypot(forward, right) || 1);
-    const dx = (right * Math.cos(yaw) - forward * Math.sin(yaw)) * stride;
-    const dz = (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * stride;
+    const speed = (run ? 4.5 : 2.3) / (Math.hypot(forward, right) || 1);
+    const wantX = (right * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
+    const wantZ = (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
+    // Don't lose takeoff velocity to a one-frame key gap or an abrupt turn.
+    // Steering changes velocity gradually in mid-air, never the speed cap.
+    if (grounded || (velocity === jumpSpeed && (forward || right)) || (vx === 0 && vz === 0)) {
+      vx = wantX;
+      vz = wantZ;
+    } else if (forward || right) {
+      const mix = 1 - Math.exp(-9 * dt);
+      vx += (wantX - vx) * mix;
+      vz += (wantZ - vz) * mix;
+    }
+    const dx = dt * vx, dz = dt * vz;
     const { x, z } = position;
     // Substeps bound travel at low frame rates, including the edge of a jump.
     const n = Math.max(1, Math.ceil(dt * 90));
@@ -117,7 +129,7 @@ export function player(camera, walls, roads = []) {
     const travel = Math.hypot(position.x - x, position.z - z);
     moving = travel > 0.0001;
     if (grounded) pace += travel;
-    if (pace > stepAt) {
+    if (grounded && pace > stepAt) {
       stepAt = pace + (run ? 1.32 : 0.87) + Math.random() * 0.09;
       step(surface(), run);
     }

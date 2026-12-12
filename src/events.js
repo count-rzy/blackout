@@ -1,4 +1,4 @@
-import { t } from './locale.js';
+import { t, story } from './locale.js';
 import * as T from '../vendor/three.module.min.js';
 import { cue, locate, ambience } from './audio.js';
 import { random, texture } from './art.js';
@@ -81,7 +81,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     if (figure.visible) {
       const age = attack ? attack.age : reply ? tx - 7.75 : elapsed;
       const recoil = attack?.phase === 'recoil' ? smooth(age, 0, 0.89) : 0;
-      const rush = attack?.phase === 'rush' ? smooth(age - attack.wait, 0, 0.44) : 0;
+      const rush = attack?.phase === 'rush' ? smooth(age - attack.wait, 0, attack.wait < 1 ? 0.16 : 0.44) : 0;
       const tilt = attack ? (attack.index % 3 - 1) * 0.57 : -0.53;
       const lean = smooth(age, 0.44, 1.42);
       const source = attack?.point || (reply ? { x: 0, z: 5.54 } : origin);
@@ -211,7 +211,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
 }
 
 // Pull out from the console to watch the signal travel up the tower, then wait for an echo.
-export function transmission(camera, elapsed) {
+export function transmission(camera, elapsed, config) {
   const progress = smooth(elapsed, 0.84, 5.5);
   if (elapsed > 0.84) {
     camera.position.set(14.5 - progress * 2.6, 2.9 + progress * 6.2, 7.6 - progress * 5.2);
@@ -228,8 +228,8 @@ export function transmission(camera, elapsed) {
   const fade = elapsed < 1.4 ? 1 - smooth(Math.abs(elapsed - 0.84), 0, 0.56) : smooth(elapsed, 11.75, 12.72);
   const caption =
     elapsed < 1.5 ? t('sending') :
-    elapsed < 4.5 ? t('you') :
-    elapsed < 5.85 ? '' : elapsed < 7.75 ? t('incoming') :
+    elapsed < 4.5 ? story('you', config) :
+    elapsed < 5.85 ? '' : elapsed < 7.75 ? story('incoming', config) :
     elapsed < 10.8 ? t('reply') :
     t('recorded');
   return { fade, caption };

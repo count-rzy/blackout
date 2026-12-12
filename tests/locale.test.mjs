@@ -27,8 +27,8 @@ test('localized strings, HTML, literal keys and puzzle clues', () => {
     readFileSync('index.html', 'utf8');
   for (const m of code.matchAll(/(?:\bt\('|data-text=")([^'"]+)['"]/g)) assert.ok(messages[m[1]], m[1]);
   for (const m of code.matchAll(/\bsign\('([^']+)'/g)) assert.doesNotMatch(signText(m[1]), /[A-Z]{2}/);
-  for (const [key, en, ru] of [['log', '02:10', '02:10'], ['chart','TWO','ДВАЖДЫ'],
-    ['wire','earth','Заземление'], ['final','87.6','87.6']]) {
+  for (const [key, en, ru] of [['log', '{0}', '{0}'], ['chart','{0}','{0}'],
+    ['wire','{0}','{0}'], ['final','87.6','87.6']]) {
     assert.ok(messages[key][0].includes(en) && messages[key][1].includes(ru));
   }
 });

@@ -14,10 +14,7 @@ export function soundOn(value) {
 
 export function startAudio() {
   if (!window.AudioContext) return;
-  if (ctx) {
-    ctx.resume();
-    return;
-  }
+  if (ctx) return ctx.resume();
   ctx = new AudioContext();
   master = ctx.createGain();
   master.connect(ctx.destination);
@@ -33,6 +30,7 @@ export function startAudio() {
   play(72, 0.026);
   wind = play(0, 0.38, 0, 0, 340);
   hum = play(100, 0);
+  return ctx.resume();
 }
 
 export function ambience(time, indoors, powered, count, silent) {
@@ -290,4 +288,25 @@ export function resetAudio() {
   ctx?.close();
   ctx = master = noise = bed = wind = hum = undefined;
   lastFoot = -1;
+}
+
+// Web Audio can report a running context, not speaker volume or audibility.
+export function audioReady() {
+  return enabled && ctx?.state === 'running' && ctx.sinkId?.type !== 'none';
+}
+
+export async function checkAudio() {
+  let timeout;
+  try {
+    await Promise.race([startAudio(), new Promise(resolve => {
+      timeout = setTimeout(resolve, 2200);
+    })]);
+    if (!audioReady()) return false;
+    play(440, 0.09, 0.75);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
 }

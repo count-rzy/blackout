@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { director } from '../src/director.js';
 
-function setup() {
+import { normal, hardcore } from '../src/difficulty.js';
+
+function setup(difficulty = normal, rng = () => 0.5) {
   const cues = [];
-  const d = director(cue => cues.push(cue), () => 0.5);
+  const d = director(cue => cues.push(cue), rng, difficulty);
   const view = { eye: { x: 10, y: 1.62, z: -12 }, dir: { x: 0, y: 0, z: -1 }, aspect: 16 / 9 };
   const state = { count: 3, solved: 3, clear: true, outdoors: true };
   const advance = seconds => {
@@ -158,4 +160,97 @@ test('turning and running away from a frontal rush never substitutes for a hit',
     advance(1 / 60);
   }
   assert.equal(d.death, 'front');
+});
+
+function face(view, point, offset = 0, height = 1.53) {
+  const x = point.x - view.eye.x, z = point.z - view.eye.z;
+  const angle = Math.atan2(x, z) + offset;
+  const pitch = Math.atan2(height - view.eye.y, Math.hypot(x,z));
+  view.dir = { x: Math.sin(angle) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(angle) * Math.cos(pitch) };
+}
+
+function rear() {
+  const game = setup(hardcore);
+  game.advance(0.32);
+  game.defend();
+  while (!game.d.active) game.advance(1 / 60);
+  assert.equal(game.d.active.wait, 3);
+  return game;
+}
+
+test('Normal retains the original opening wait, movement and rear window', () => {
+  const { d, advance, defend } = setup();
+  advance(0.4);
+  assert.equal(d.active.wait,1.85);
+  assert.equal(normal.speed(1),10);
+  defend();
+  advance(5.3);
+  assert.equal(d.active.wait,4.8);
+  defend();
+  assert.equal(d.charges,4);
+});
+
+test('Hardcore frontal contact between one and 1.5 seconds for each clear staging range', () => {
+  for (const range of [5,7,9,11,14]) {
+    const { d, view, advance } = setup(hardcore, () => range === 14 ? 1 : 0);
+    view.clear = (a,b) => Math.hypot(b.x-a.x,b.z-a.z) < range + 0.01;
+    advance(1 / 60);
+    assert.equal(d.active.range,range);
+    advance(1);
+    assert.equal(d.death,'');
+    advance(0.5);
+    assert.equal(d.death,'front');
+  }
+});
+
+for (const failure of ['off-centre','wall','above','late turn']) {
+  test('Hardcore three-second deadline, ' + failure, () => {
+    const { d, view, state, advance } = rear();
+    face(view,d.active.point,0.08);
+    if (failure === 'wall') {
+      face(view,d.active.point);
+      view.clear = () => false;
+    }
+    if (failure === 'above') face(view,d.active.point,0,2.45);
+    advance(2.9);
+    state.suspended = true;
+    advance(20);
+    state.suspended = false;
+    if (failure === 'late turn') face(view,d.active.point);
+    advance(5/60);
+    assert.equal(d.death,'');
+    advance(1/60);
+    assert.equal(d.death,'rear');
+  });
+}
+
+test('Hardcore needs 150 ms continuous centre aim and accepts the head', () => {
+  const { d, view, advance } = rear();
+  face(view,d.active.point);
+  advance(8/60);
+  face(view,d.active.point,0.1);
+  advance(1/60);
+  face(view,d.active.point,0,1.94);
+  advance(8/60);
+  assert.equal(d.active.phase,'tell');
+  advance(1/60);
+  assert.equal(d.active.phase,'recoil');
+});
+
+test('Hardcore full sequence still spends five flashes and has no hints', () => {
+  const { d, view, advance, defend } = setup(hardcore);
+  assert.equal(hardcore.hints,false);
+  for (let i = 0; i < 8; i++) {
+    advance(i ? 5.3 : 0.35);
+    face(view,d.active.point);
+    if (d.active.kind === 'front') defend();
+    else {
+      advance(0.15);
+      assert.equal(d.active.phase,'recoil');
+      advance(1);
+    }
+  }
+  assert.ok(d.complete && !d.death);
+  assert.equal(d.charges,0);
+  assert.equal(new Set(d.completed).size,8);
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from './vendor/three.module.min.js';
+import { generate } from './src/generator.js';
 import { puzzles, receiver } from './src/puzzles.js';
 import { encounter } from './src/listener.js';
 import { player } from './src/player.js';
@@ -25,10 +26,13 @@ test('both faces of the junction point down the correct trails', () => {
 });
 
 test('locks are independent, retryable and stay solved', () => {
-  const state = puzzles();
+  const config = generate(42);
+  const state = puzzles(config);
   const archive = () => {
-    state.dial(1, 2);
-    state.dial(1, 1);
+    for (const n of config.code) {
+      state.dial(0, Number(n));
+      state.dial(1, 0);
+    }
     assert.equal(state.unlock(), false);
     state.readLog();
     state.dial(0, 1);
@@ -37,17 +41,17 @@ test('locks are independent, retryable and stay solved', () => {
     assert.ok(state.unlock());
   };
   const pump = () => {
-    state.valve('bleed');
-    assert.equal(state.valve('bleed'), false);
+    const wrong = config.valves[1] === 'feed' ? 'bleed' : 'feed';
+    state.valve(config.valves[0]);
+    assert.equal(state.valve(wrong), false);
     assert.equal(state.pressure, 0);
-    for (const turn of ['bleed', 'feed', 'feed', 'bleed']) assert.ok(state.valve(turn));
+    for (const turn of config.valves) assert.ok(state.valve(turn));
     state.valve('feed');
-    assert.equal(state.pressure, 4);
+    assert.equal(state.pressure, config.valves.length);
   };
   const yard = () => {
-    state.toggle(1);
     assert.equal(state.test(), false);
-    for (const i of [0, 1, 2]) state.toggle(i);
+    config.routing.forEach((on,i) => { if (on) state.toggle(i); });
     assert.ok(state.test());
     state.toggle(1);
     assert.ok(state.test());
@@ -61,9 +65,9 @@ test('locks are independent, retryable and stay solved', () => {
 
 test('exactly one wiring configuration passes', () => {
   for (let bits = 0; bits < 8; bits++) {
-    const state = puzzles();
+    const state = puzzles(generate(42));
     for (let i = 0; i < 3; i++) if (bits & (1 << i)) state.toggle(i);
-    assert.equal(state.test(), bits === 5);
+    assert.equal(state.test(), state.config.routing.every((on,i) => on === !!(bits & (1 << i))));
   }
 });
 
@@ -163,4 +167,26 @@ test('underside of a low ceiling stops ascent without stopping horizontal moveme
   assert.ok(walker.feet > 0 && walker.feet <= 0.231);
   frames(22);
   assert.ok(walker.grounded && camera.position.z < 56);
+});
+
+test('sprint speed is continuous on takeoff, in flight, landing and the next jump', () => {
+  const { walker, camera, frames } = track();
+  walker.move(0);
+  function speed(n) {
+    const z = camera.position.z;
+    frames(n);
+    assert.ok(Math.abs(60 * (z - camera.position.z) / n - 4.5) < 1e-6);
+  }
+  speed(20);
+  for (let i = 0; i < 3; i++) {
+    walker.jump();
+    speed(10);
+    assert.ok(!walker.grounded);
+    walker.keys.delete('KeyW');
+    speed(2);
+    walker.keys.add('KeyW');
+    speed(20);
+    assert.ok(walker.grounded);
+    speed(10);
+  }
 });

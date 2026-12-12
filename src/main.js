@@ -1,6 +1,9 @@
 import { director } from './director.js';
 import { display } from './display.js';
-import { t, language, switchLanguage } from './locale.js';
+import { t } from './locale.js';
+import { nextConfig } from './generator.js';
+import { normal } from './difficulty.js';
+import { menus } from './menu.js';
 import * as T from '../vendor/three.module.min.js';
 import { sky, title, watcher, motes, haze, torch } from './art.js';
 import { events, transmission } from './events.js';
@@ -13,7 +16,7 @@ import { puzzles } from './puzzles.js';
 import { reader } from './reader.js';
 import { encounter } from './listener.js';
 import { player } from './player.js';
-import { cue, startAudio, resetAudio, quiet, soundOn } from './audio.js';
+import { cue, startAudio, quiet } from './audio.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#view'),
@@ -41,8 +44,8 @@ function boot() {
     building = station(world),
     fuses = depots(world);
   const kit = equipment(world, fuses);
-  let state = puzzles(), hunt = encounter(), attacks = director(cue);
-  let panel = reader(state, unlock, transmit);
+  let state, panel, difficulty = normal, hunt = encounter(), attacks = director(cue);
+  const idle = [false, false, false];
   const reflectors = utilityLines(world);
   const aura = world.glow(0, 0, 0, 4.7, 0x90d2ff);
   const backlight = world.lamp(0, 0, 0, 0x94cbff, 0, 7);
@@ -75,8 +78,7 @@ function boot() {
     eventTime = -Infinity,
     sendTime = Infinity;
   let messageUntil = 0,
-    target = null,
-    muted = false;
+    target = null;
 
   function resize() {
     const scale = Math.min(1, 720 / innerHeight, 1360 / innerWidth);
@@ -92,12 +94,8 @@ function boot() {
     $('#message').textContent = text;
     messageUntil = time + duration;
   }
-  function caption(text) {
-    $('#caption').hidden = false;
-    $('#caption').textContent = text;
-  }
   function objective() {
-    if (attacks.active && screen.warnings) return t(attacks.active.kind === 'rear' ? 'warnRear' : 'warnFront');
+    if (attacks.active && difficulty.hints && screen.warnings) return t(attacks.active.kind === 'rear' ? 'warnRear' : 'warnFront');
     if (hunt.active) return t('still');
     if (powered) return t('tower');
     if (count === 3) return t('power');
@@ -168,7 +166,7 @@ function boot() {
       } else {
         cue('valve');
         if (state.solved[1]) unlock(1);
-        else message(t('cycle') + state.pressure + t('of'), 2);
+        else message(t('cycle') + state.pressure + t('of') + state.config.valves.length, 2);
       }
     } else if (id.startsWith('switch')) {
       state.toggle(Number(id.at(-1)));
@@ -240,31 +238,34 @@ function boot() {
 
   const screen = display(canvas, pause, resize, message);
   const warning = $('#warning'), battery = $('#battery output');
-  const languageMenu = $('#language');
   let cause = '', lastAttack = null;
   function cells() {
     battery.textContent = '▮'.repeat(attacks.charges) + '▯'.repeat(5 - attacks.charges);
     battery.setAttribute('aria-label', t('flash') + ' ' + attacks.charges + '/5');
   }
-  function translate() {
-    document.documentElement.lang = languageMenu.value = language;
-    canvas.setAttribute('aria-label', t('scene'));
-    document.querySelectorAll('[data-text]').forEach(el => el.textContent = t(el.dataset.text));
-    $('#sound span').textContent = muted ? t('soundOff') : t('soundOn');
-    start.textContent = t(({ paused: 'resume', dead: 'restart', end: 'again' })[mode] || 'start');
-    caption(mode === 'paused' ? (resumeMode === 'sending' ? t('paused') : objective()) :
-      mode === 'end' ? t('end') : cause ? t('death') + '\n' + t(cause) : t('rules'));
-    screen.refresh();
-    cells();
-  }
-  languageMenu.onchange = () => {
-    switchLanguage(languageMenu.value);
-    translate();
-    world.repaint();
-    panel.refresh();
-    message('', 0);
-    if (mode === 'paused') renderer.render(scene, camera);
-  };
+  const ui = menus(screen, {
+    begin,
+    home() {
+      mode = 'intro';
+      powered = false;
+      count = 0;
+      eventTime = -Infinity;
+      powerTime = sendTime = Infinity;
+      updateEvents.reset(walker);
+    },
+    refreshWorld() {
+      cells();
+      world.repaint();
+      panel?.refresh();
+      message('', 0);
+      if (mode === 'paused') renderer.render(scene, camera);
+    },
+    objective(page) {
+      if (page === 'end') return t('end');
+      if (page === 'dead') return t('death') + '\n' + t(cause);
+      return resumeMode === 'sending' ? t('paused') : objective();
+    },
+  });
 
   function pause() {
     if (mode !== 'play' && mode !== 'sending') return;
@@ -276,7 +277,7 @@ function boot() {
     $('#reader').hidden = true;
     menu.hidden = false;
     film.hidden = hud.hidden = true;
-    translate();
+    ui.show(mode);
     screen.release();
   }
   function finish(reason = '') {
@@ -286,18 +287,17 @@ function boot() {
     menu.classList.toggle('dead', !!reason);
     film.hidden = hud.hidden = true;
     menu.hidden = false;
-    translate();
+    ui.show(mode);
     screen.release(true);
   }
   function restart() {
     // Reuse the static world and GPU assets. All mutable run state is new.
-    state = puzzles();
+    state = puzzles(nextConfig(state?.config));
     hunt = encounter();
-    attacks = director(cue);
+    attacks = director(cue, Math.random, difficulty);
     panel = reader(state, unlock, transmit);
     walker = player(camera, world.walls, world.roads);
     updateEvents.reset(walker);
-    resetAudio();
     for (const fuse of fuses) fuse.taken = false;
     for (const wheel of kit.wheels) wheel.rotation.z = wheel.userData.turn = 0;
     count = time = messageUntil = 0;
@@ -313,9 +313,12 @@ function boot() {
     warning.hidden = prompt.hidden = true;
     cells();
   }
-  start.addEventListener('click', () => {
-    if (mode === 'end' || mode === 'dead') restart();
+  function begin(selected) {
     const first = mode !== 'paused';
+    if (first) {
+      difficulty = selected;
+      restart();
+    }
     mode = resumeMode;
     $('#reader').hidden = !panel.active;
     menu.hidden = true;
@@ -323,17 +326,11 @@ function boot() {
     hud.hidden = panel.active || !film.hidden;
     if (first) {
       walker.move(0);
-      message(objective(), 7);
+      message(t(difficulty.id).toUpperCase() + '   /   ' + t('rmb') + ' — ' + t('flash') + '\n' + objective(), 7);
     }
     screen.enter(first, () => mode === 'play' || mode === 'sending');
-    try { startAudio(); } catch { /* Audio is optional. */ }
-  });
-  $('#sound').onclick = () => {
-    muted = !muted;
-    soundOn(!muted);
-    $('#sound').setAttribute('aria-pressed', String(!muted));
-    translate();
-  };
+    try { startAudio()?.catch(() => {}); } catch { /* Optional in Normal. */ }
+  }
   canvas.onclick = () => {
     if (mode === 'play' && !document.pointerLockElement) screen.lock();
   };
@@ -350,7 +347,10 @@ function boot() {
       if (!e.repeat) screen.toggle(menu.hidden);
       return;
     }
-    if (e.code === 'Escape') pause();
+    if (e.code === 'Escape') {
+      if (!menu.hidden) ui.escape();
+      else pause();
+    }
     if (mode !== 'play') return;
     if (panel.active) {
       panel.key(e.code, e.repeat);
@@ -381,7 +381,7 @@ function boot() {
       lastAttack = a;
       if (a) message('', 0);
     }
-    warning.hidden = !screen.warnings || !a || a.phase === 'recoil';
+    warning.hidden = !difficulty.hints || !screen.warnings || !a || a.phase === 'recoil';
     if (!warning.hidden) {
       const label = t(a.kind === 'rear' ? 'warnRear' : 'warnFront');
       if (warning.textContent !== label) warning.textContent = label;
@@ -394,7 +394,7 @@ function boot() {
     requestAnimationFrame(frame);
     const dt = Math.min((now - previous) / 1000, 0.12);
     previous = now;
-    if (mode === 'paused') return;
+    if (mode === 'paused' || ui.waiting) return;
     time += dt;
     if (mode === 'play') {
       const suspended = panel.active || !screen.ready;
@@ -411,7 +411,7 @@ function boot() {
       camera.fov = 70;
     } else if (mode === 'sending') {
       const elapsed = time - sendTime;
-      const { fade, caption } = transmission(camera, elapsed);
+      const { fade, caption } = transmission(camera, elapsed, state.config);
       film.style.setProperty('--fade', fade);
       if (subtitle.textContent !== caption) subtitle.textContent = caption;
       if (elapsed >= 13.3) finish();
@@ -428,9 +428,9 @@ function boot() {
     dust.position.set(Math.sin(time * 0.18) * 1.6, Math.sin(time * 0.23) * 0.6, Math.cos(time * 0.16));
     camera.updateProjectionMatrix();
     const trip = time - faultTime < 1.55;
-    kit.update(state, hunt.active, trip, dt);
-    updateEvents({ time, dt, mode, count, eventTime, powerTime, sendTime, hunt, trip, solved: state.solved,
-      attack: attacks.active, burstLight: attacks.burst, reading: panel.active });
+    if (state) kit.update(state, hunt.active, trip, dt);
+    updateEvents({ time, dt, mode, count, eventTime, powerTime, sendTime, hunt, trip, solved: mode === 'intro' ? idle : state.solved,
+      attack: attacks.active, burstLight: attacks.burst, reading: panel?.active });
     world.update(camera);
     // The posts themselves stay batched. Only draw small halos at close range.
     for (const halo of reflectors) halo.visible = camera.position.distanceToSquared(halo.position) < 32 ** 2;
@@ -438,8 +438,7 @@ function boot() {
     renderer.render(scene, camera);
   }
   frame(previous);
-  translate();
-  start.disabled = false;
+  cells();
 }
 
 try {

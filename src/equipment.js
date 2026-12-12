@@ -51,9 +51,9 @@ export function equipment(g, fuses) {
   const wheels = [];
   const gauges = [];
   box(-44, 1.56, -28.75, 4.4, 2.48, 0.26, steel, 'metal');
-  sign('PRESSURE   /   04', -44, 2.54, -28.56, 2.5, 0.35);
-  for (let i = 0; i < 4; i++)
-    gauges.push(bright(-44.54 + 0.36 * i, 2.12, -28.57, 0.26, 0.12, 0.08, red));
+  sign('PRESSURE', -44, 2.54, -28.56, 2.5, 0.35);
+  for (let i = 0; i < 6; i++)
+    gauges.push(bright(-44.9 + 0.36 * i, 2.12, -28.57, 0.26, 0.12, 0.08, red));
   for (const [x, id, color] of [[-45, 'bleed', 0x328cd1], [-43, 'feed', 0xc13826]]) {
     box(x, 1.28, -28.46, 0.18, 2.06, 0.18, black);
     const mat = new T.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.17 });
@@ -101,7 +101,10 @@ export function equipment(g, fuses) {
       shutter.visible = plate.visible = !state.solved[i];
       led.material.color.setHex(state.solved[i] ? blue : red);
     });
-    gauges.forEach((m, i) => m.material.color.setHex(i < state.pressure ? blue : 0x521719));
+    gauges.forEach((m, i) => {
+      m.visible = i < state.config.valves.length;
+      m.material.color.setHex(i < state.pressure ? blue : 0x521719);
+    });
     wheels.forEach((m) => m.rotation.z = T.MathUtils.damp(m.rotation.z, m.userData.turn || 0, 9, dt));
     breakers.forEach(({ handle, led }, i) => {
       handle.position.y = state.switches[i] ? 1.7 : 1.3;
@@ -112,5 +115,5 @@ export function equipment(g, fuses) {
     direction.visible = strip.visible = halo.visible = danger;
     zone.intensity = danger ? 20 : 0;
   }
-  return { controls, wheels, update };
+  return { controls, wheels, gauges, update };
 }
