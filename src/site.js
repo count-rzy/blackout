@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { tracks } from './forest.js';
+import { texture } from './art.js';
 
 const steel = 0x414751,
   black = 0x191f26,
@@ -11,9 +12,10 @@ export function mast(g) {
   const { beam, box, solid, cylinder, bright, glow, sign, lamp } = g;
   const x = 10,
     z = -18;
-  const beacons = [];
+  const beacons = [],
+    bulbs = [];
   function beacon(x, y, z, size) {
-    bright(x, y, z, 0.25, 0.38, 0.25, 0xff4934);
+    bulbs.push(bright(x, y, z, 0.25, 0.38, 0.25, 0xff4934));
     beacons.push(glow(x, y, z + 0.14, size, 0xff1708));
   }
   for (let i = 0; i < 10; i++) {
@@ -43,6 +45,7 @@ export function mast(g) {
     }
   }
   for (const s of [-1, 1]) box(x + s * 0.32, 13, z, 0.09, 26, 0.1, black);
+  g.walls.push({ x, z, w: 0.72, d: 0.1 });
   for (let i = 0; i < 64; i++) box(x, i * 0.4, z, 0.68, 0.06, 0.08, steel);
   cylinder(x, 27.4, z, 0.22, 3.6, 0.22, steel);
   beacon(x, 29.25, z, 7);
@@ -51,15 +54,56 @@ export function mast(g) {
     box(x + 1.3 * s, 21, z + 0.26, 0.2, 2.7, 0.12, black);
     box(x, 21, z, 2.6, 0.11, 0.12, steel);
   }
+  // Grounding cables and the old perimeter fence on either side of the access lane.
+  for (const side of [-1, 1]) {
+    g.walls.push({ x: 12 + side * 6.6, z: -10.6, w: 6.1, d: 0.11 });
+    for (let i = 0; i <= 3; i++) {
+      const u = 12 + side * (3.6 + i * 2);
+      box(u, 1.33, -10.6, 0.108, 2.66, 0.108, steel);
+      if (i === 3) continue;
+      for (const y of [0.24, 2.12, 2.42]) box(u + side, y, -10.6, 2, 0.046, 0.046, concrete);
+      for (const dx of [-1, 1])
+        beam([u + side * (1 + dx), 0.25, -10.6], [u + side * (1 - dx), 2.1, -10.6], 0.051, steel);
+    }
+    beam([x + side * 0.6, 1.78, z + 3], [x + side * 2, 2.9, z + 2], 0.085, black);
+    for (let j = 0; j < 9; j++)
+      box(x + side * 2.3, 0.16 + j * 0.1, z + 2.98, 0.5, 0.09, 0.05, j % 2 ? black : 0xd49946);
+  }
+  sign('HIGH VOLTAGE', 7.4, 1.54, -10.51, 1.68, 0.42, 0, '#7b2b1e');
+  const relays = [];
+  for (let i = 0; i < 6; i++) {
+    const y = 2.6 + i * 3.9;
+    const ring = glow(x, y, z + 2.8 - i * 0.31, 6, 0x9beaff);
+    relays.push(ring);
+  }
   // Transmission pedestal on the approach to the mast.
   solid(x, 1, z + 3.2, 2, 2, 0.85, steel, 'metal');
   box(x, 1.45, z + 3.66, 1.78, 0.93, 0.1, black);
   sign('TRANSMIT', x, 1.76, z + 3.73, 1.48, 0.28);
-  for (let i = 0; i < 5; i++) cylinder(x - 0.67 + 0.18 * i, 1.16, z + 3.74, 0.105, 0.14, 0.12, concrete);
+  for (let i = 0; i < 5; i++) box(x - 0.67 + 0.18 * i, 1.14, z + 3.74, 0.104, 0.115, 0.135, steel);
+  box(x + 0.46, 1.29, z + 3.72, 0.51, 0.36, 0.045, concrete);
+  const trace = texture(128, 32, (c) => {
+    c.fillStyle = '#071217';
+    c.fillRect(0, 0, 128, 32);
+    c.fillStyle = '#234440';
+    for (let i = 0; i < 128; i += 8) c.fillRect(i, 0, 1, 32);
+    c.fillStyle = '#bfffee';
+    for (let i = 0; i < 128; i++) {
+      const amp = 2 + 12 * Math.sin(i * 0.073) ** 6;
+      c.fillRect(i, 15 + Math.round(Math.cos(i * 0.9) * amp), 1, 2);
+    }
+  });
+  const scope = g.mesh(
+    new T.PlaneGeometry(0.92, 0.2),
+    new T.MeshBasicMaterial({ map: trace }),
+    x - 0.31,
+    1.42,
+    z + 3.723,
+  );
   const led = glow(x + 0.46, 1.29, z + 3.83, 1.4, red);
   const button = bright(x + 0.46, 1.29, z + 3.75, 0.39, 0.25, 0.1, red);
   const light = lamp(x, 3.6, z + 3.8, red, 9, 8);
-  return { beacons, led, light, button, point: new T.Vector3(x, 1.43, z + 3.86) };
+  return { beacons, bulbs, led, light, button, scope, relays, point: new T.Vector3(x, 1.43, z + 3.86) };
 }
 
 export function station(g) {
@@ -82,7 +126,7 @@ export function station(g) {
     box(x, 2, 5.18, 3.8, 1.67, 0.12, black);
     for (let i = 0; i < 5; i++) {
       const u = x + (i - 2) * 0.72;
-      if (x < 0) bright(u, 2, 5.25, 0.63, 1.42, 0.04, i === 1 ? 0x4a100c : 0xa82e23);
+      if (x < 0) g.indicator(u, 2, 5.25, 0.63, 1.42, 0.04, i === 1 ? 0x4a100c : 0xa82e23);
       else box(u, 2, 5.25, 0.63, 1.42, 0.04, 0x18232b);
       box(u, 2.24, 5.3, 0.69, 0.08, 0.06, black);
     }
@@ -93,11 +137,24 @@ export function station(g) {
   const windowGlow = glow(-4.5, 2, 5.62, 9, 0xed3316);
   box(0, 2.88, 5.79, 3.65, 0.17, 2.1, black);
   sign('RELAY  07', 0, 3.55, 5.51, 4.18, 0.81);
-  bright(0, 2.76, 6.22, 1.4, 0.075, 0.11, 0xd9f4fe);
+  const tube = bright(0, 2.76, 6.22, 1.4, 0.075, 0.11, 0xd9f4fe);
   const porch = lamp(0, 2.56, 6.32, 0xcdefff, 13, 8);
   const porchGlow = glow(0, 2.7, 6.35, 3.4, 0xb3dafa);
   lamp(-4.54, 2.65, 6.22, red, 11, 7);
   solid(-2.1, 0.53, 6.22, 0.7, 1.06, 0.66, 0x604936, 'grit');
+  // The last shift barricaded the windows and ran a cable through the soffit.
+  for (const x of [-7.32, 7.32]) {
+    cylinder(x, 1.92, 5.39, 0.135, 3.84, 0.135, rust);
+    for (const y of [0.6, 2.87, 3.77]) box(x, y, 5.39, 0.21, 0.086, 0.19, steel);
+    beam([x, 3.8, 5.39], [x * 0.83, 4, 5.39], 0.12, rust);
+  }
+  for (let i = 0; i < 6; i++) box(5.24, 3.46 + i * 0.077, 5.2, 1.37, 0.043, 0.1, black);
+  box(0, 4.05, 5.42, 16.95, 0.095, 0.095, steel);
+  for (const x of [-1.62, 1.62]) beam([x, 2.3, 5.23], [x, 2.84, 6.58], 0.09, steel);
+  for (let i = 0; i < 8; i++) {
+    const p = (j) => [2.22 + j * 0.58, 3.93 - Math.sin((j * Math.PI) / 8) * 0.88, 5.54];
+    beam(p(i), p(i + 1), 0.038, black);
+  }
   // A heavy door hanging open against the inside wall.
   solid(1.07, 1.38, 4.25, 0.16, 2.76, 1.5, rust, 'metal');
   box(0.94, 1.25, 3.64, 0.16, 0.1, 0.1, black);
@@ -128,12 +185,19 @@ export function station(g) {
   sign('← PUMP HOUSE', 0, 2.34, -5.81, 3.83, 0.46);
   sign('SERVICE YARD →', 0, 1.79, -5.81, 3.83, 0.46);
   for (const z of [-3.3, 0.05]) {
-    solid(-4.57, 1.35, z, 4.24, 2.7, 0.58, black);
+    // Keep the full shelf collision depth without burying the tape boxes in its backing.
+    g.walls.push({ x: -4.57, z, w: 4.24, d: 0.86, top: 2.7 });
+    box(-4.57, 1.35, z, 4.24, 2.7, 0.12, black);
+    for (const x of [-6.65, -4.5, -2.56]) box(x, 1.36, z + 0.385, 0.07, 2.72, 0.07, steel);
     for (let j = 0; j < 4; j++) {
       box(-4.57, 0.46 + j * 0.59, z, 4.23, 0.07, 0.86, steel);
       for (let i = 0; i < 13; i++) {
         if ((i + j) % 6 === 3) continue;
-        box(-6.41 + i * 0.3, 0.73 + j * 0.59, z, 0.268, 0.45, 0.67, i % 3 ? 0x797166 : 0x555956, 'grit');
+        const x = -6.41 + i * 0.3,
+          y = 0.73 + j * 0.59;
+        box(x, y, z, 0.268, 0.45, 0.67, i % 3 ? 0x797166 : 0x555956, 'grit');
+        box(x, y + 0.08, z + 0.345, 0.18, 0.084, 0.012, (i + j) % 5 ? 0xbbb3a0 : rust);
+        box(x, y - 0.09, z + 0.345, 0.075, 0.049, 0.02, black);
       }
     }
   }
@@ -152,14 +216,23 @@ export function station(g) {
     solid(3.37 + i * 1.45, 1.63, -5.31, 1.35, 3.26, 0.91, steel, 'metal');
     for (let j = 0; j < 7; j++) {
       box(3.37 + i * 1.45, 1 + j * 0.28, -4.82, 1.22, 0.24, 0.13, black);
-      bright(2.99 + i * 1.45, 1 + j * 0.28, -4.74, 0.062, 0.045, 0.05, j % 3 ? 0x8c1e16 : red);
+      g.indicator(2.99 + i * 1.45, 1 + j * 0.28, -4.74, 0.062, 0.045, 0.05, j % 3 ? 0x8c1e16 : red);
     }
   }
   solid(7.52, 1.6, -1.58, 0.73, 2.53, 2.23, steel, 'metal');
   sign('MAIN POWER', 7.13, 2.46, -1.58, 1.96, 0.45, -Math.PI / 2, '#772718');
   const sockets = [];
+  for (let i = 0; i < 16; i++)
+    box(7.108, 0.68, -2.54 + i * 0.128, 0.11, 0.122, 0.126, i % 2 ? 0x151c20 : 0xc68a3e);
+  for (const z of [-2.4, -2.22, -0.81]) {
+    cylinder(7.48, 3.38, z, 0.092, 1.21, 0.092, black);
+    box(7.48, 3.23, z, 0.14, 0.06, 0.14, steel);
+  }
   for (const z of [-2.17, -1.58, -0.99]) {
     box(7.1, 1.61, z, 0.22, 1.07, 0.42, black);
+    for (const y of [1.19, 2.02]) box(6.94, y, z, 0.17, 0.13, 0.27, 0xac8355);
+    for (const y of [1.24, 2])
+      for (const dz of [-0.164, 0.164]) box(6.98, y, z + dz, 0.04, 0.044, 0.04, concrete);
     sockets.push({
       halo: glow(6.89, 1.61, z, 0.75, red),
       bar: bright(6.95, 1.61, z, 0.08, 0.68, 0.17, 0xa83320),
@@ -167,12 +240,32 @@ export function station(g) {
   }
   const ceiling = lamp(4.7, 3.17, -1.23, 0xccefff, 0, 8);
   const emergency = lamp(-0.51, 2.68, -3.4, red, 6, 6);
-  for (const x of [0, 5, -5]) box(x, 3.92, -1, 1.85, 0.16, 0.56, steel);
-  return { porch, porchGlow, windowGlow, ceiling, emergency, sockets, point: new T.Vector3(6.92, 1.63, -1.58) };
+  const strips = [5, 0, -5].map((x) => {
+    box(x, 3.92, -1, 1.85, 0.16, 0.56, steel);
+    return bright(x, 3.81, -1, 1.67, 0.061, 0.36, 0xc1eeff);
+  });
+  for (const x of [-2.19, 2.19]) {
+    box(x, 0.21, -2, 0.09, 0.28, 8, steel);
+    for (const z of [2.04, 3.76]) box(x, 1.48, z, 0.19, 2.96, 0.15, steel);
+    box(x, 3, 2.9, 0.19, 0.15, 1.94, steel);
+    box(x, 3.59, -0.31, 0.12, 0.1, 9.5, rust);
+  }
+  for (const z of [-2.81, -2.33, -1.91]) box(0, 0.08, z, 4.28, 0.017, 0.056, 0x968665);
+  return {
+    porch,
+    tube,
+    strips,
+    porchGlow,
+    windowGlow,
+    ceiling,
+    emergency,
+    sockets,
+    point: new T.Vector3(6.92, 1.63, -1.58),
+  };
 }
 
 export function utilityLines(g) {
-  const { box, beam, cylinder, solid, sign, bright, glow } = g;
+  const { box, beam, cylinder, solid, sign, glow } = g;
   function line(points, h) {
     let last;
     for (const [x, z] of points) {
@@ -219,7 +312,7 @@ export function utilityLines(g) {
   for (const route of tracks.slice(1, 3)) {
     for (const [x, z] of route.slice(1, -1)) {
       solid(x + 2, 0.9, z - 2, 0.2, 1.8, 0.2, black);
-      bright(x + 2, 1.75, z - 2, 0.17, 0.16, 0.18, red);
+      g.indicator(x + 2, 1.75, z - 2, 0.22, 0.16, 0.22, red);
       glow(x + 2, 1.75, z - 2, 1.8, red);
     }
   }
@@ -234,5 +327,8 @@ export function utilityLines(g) {
   directions(-9.25, 29.3, ['← PUMP HOUSE', 'SERVICE YARD →'], 0.18);
   directions(12.35, 9.4, ['↑ RADIO TOWER', 'SERVICE YARD →'], -0.6);
   directions(-8.9, 45, ['RELAY 07  ↑']);
-  directions(11.4, -6.5, ['↑ TOWER']);
+  directions(9.72, -7.8, ['↑ TOWER'], 0.21);
+  directions(-18, 12.7, ['← PUMP HOUSE'], Math.PI * 0.75);
+  directions(-49, -13, ['RELAY 07 →'], Math.PI);
+  directions(55, 42, ['RELAY 07 →'], Math.PI);
 }

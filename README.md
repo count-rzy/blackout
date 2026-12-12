@@ -28,11 +28,11 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a WebGL-capable desktop b
 | E | Use the object in front of you when prompted |
 | Esc | Release the pointer, pause and review your objective |
 
-The flashlight is always equipped. Click the game to recapture the pointer, or hold the left mouse button and drag to look if pointer lock is unavailable. Sound can be toggled from the title or pause screen. Expect brief light flickers and sudden radio noise.
+The flashlight is always equipped. Click the game to recapture the pointer, or hold the left mouse button and drag to look if pointer lock is unavailable. You can pause even during the final transmission. Toggle sound from the title or pause screen. Expect brief light flickers and sudden radio noise.
 
 ## Gameplay
 
-1. Follow the signs to Relay 07. Search the archive, pump house and service yard in any order. Look for pale, glowing fuse cartridges.
+1. Follow the gravel tracks and red trail lights to the archive, pump house and service yard. Search in any order. Nearby fuses cast a pulsing blue glow and emit a two-note stereo chirp. Get close and face the cartridge to collect it.
 2. Return to the main power panel in the right wing of the station. Once the counter reads **3/3**, press **E** to restore power.
 3. Follow the path around the station to the tower. Activate its transmitter and wait for the reply.
 
@@ -43,7 +43,8 @@ Allow roughly 10–15 minutes for exploration. A direct route can be quicker. Pr
 | Path | Responsibility |
 | --- | --- |
 | `index.html`, `style.css` | Game canvas, menus, prompts and HUD |
-| `src/main.js` | Render loop, input, objectives and scripted events |
+| `src/main.js` | Render loop, input, objectives and pause state |
+| `src/events.js` | Scripted scares, light and sound progression, final camera sequence |
 | `src/player.js` | Movement, collision and interaction sight lines |
 | `src/geometry.js` | Shared building blocks, instancing, lights and signs |
 | `src/forest.js` | Seeded forest, paths and terrain details |

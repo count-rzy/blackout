@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
-import { sky, title, watcher, motes } from './art.js';
+import { sky, title, watcher, motes, haze, torch } from './art.js';
+import { events, transmission } from './events.js';
 import { scenery } from './geometry.js';
 import { forest } from './forest.js';
 import { station, mast, utilityLines } from './site.js';
@@ -19,32 +20,37 @@ function boot() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(67, 1, 0.045, 210);
   scene.fog = new T.Fog(0x344957, 6, 86);
-  sky(scene);
+  const clouds = sky(scene),
+    drift = haze(scene);
   const dust = motes(scene);
   const moon = new T.DirectionalLight(0xb0d7ff, 1.15);
   moon.position.set(-20, 31, -25);
   scene.add(new T.HemisphereLight(0xa8cfff, 0x78645b, 0.77), moon, camera);
-  const flashlight = new T.SpotLight(0xfff5dc, 0, 20, 0.53, 0.66, 1.35);
-  flashlight.position.set(0.17, -0.14, 0);
-  flashlight.target.position.set(0.06, -0.18, -6);
-  camera.add(flashlight, flashlight.target);
+  const flashlight = torch(camera, renderer);
 
   const world = scenery(scene);
-  forest(world);
+  const shadeGround = forest(world);
   const tower = mast(world),
     building = station(world),
     fuses = depots(world);
   utilityLines(world);
+  shadeGround();
   world.finish();
   const walker = player(camera, world.walls);
   const figure = watcher(scene);
-  let seenAt = null;
+  const updateEvents = events(camera, figure, fuses, scene, flashlight, tower, building);
+  const film = $('#film'),
+    subtitle = $('#film span'),
+    prompt = $('#prompt'),
+    promptText = $('#prompt span');
+  let resumeMode = 'play',
+    powerTime = Infinity;
   let mode = 'intro',
     time = 0,
     count = 0,
     powered = false,
-    eventTime = -30,
-    sendTime = 0;
+    eventTime = -Infinity,
+    sendTime = Infinity;
   let messageUntil = 0,
     target = null,
     muted = false;
@@ -54,6 +60,7 @@ function boot() {
     renderer.setSize(Math.round(innerWidth * scale), Math.round(innerHeight * scale), false);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    if (mode === 'paused') renderer.render(scene, camera);
   }
   resize();
   window.addEventListener('resize', resize);
@@ -74,7 +81,7 @@ function boot() {
   }
 
   function focus() {
-    target = fuses.find((f) => !f.taken && walker.facing(f.point));
+    target = fuses.find((f) => !f.taken && walker.facing(f.point, 1.95));
     let label = 'Take fuse';
     if (!target && walker.facing(building.point)) {
       target = building;
@@ -84,8 +91,8 @@ function boot() {
       target = tower;
       label = powered ? 'Send final signal' : 'Check transmitter';
     }
-    $('#prompt').hidden = !target;
-    if (target) $('#prompt span').textContent = label;
+    if (prompt.hidden !== !target) prompt.hidden = !target;
+    if (target && promptText.textContent !== label) promptText.textContent = label;
   }
 
   function interact() {
@@ -97,16 +104,19 @@ function boot() {
         return;
       }
       mode = 'sending';
+      walker.keys.clear();
+      film.hidden = false;
+      hud.hidden = true;
       sendTime = time;
       cue('send');
-      $('#prompt').hidden = true;
-      message('TRANSMITTING   /   87.6 MHz');
+      prompt.hidden = true;
     } else if (target === building) {
       if (powered || count < 3) {
         message(objective(), 6);
         return;
       }
       powered = true;
+      powerTime = time;
       cue('power');
       message('Power restored.\n' + objective(), 7);
     } else {
@@ -120,8 +130,8 @@ function boot() {
       message(
         [
           '',
-          'A voice cuts through the static.',
-          'Those footsteps aren’t yours.',
+          'Fuse recovered   /   1 of 3',
+          'Fuse recovered   /   2 of 3',
           'All fuses recovered.\n' + objective(),
         ][count],
         count === 3 ? 7 : 3,
@@ -131,18 +141,20 @@ function boot() {
   }
 
   function pause() {
-    if (mode !== 'play') return;
+    if (mode !== 'play' && mode !== 'sending') return;
+    resumeMode = mode;
     mode = 'paused';
     walker.keys.clear();
     quiet();
     menu.hidden = false;
     hud.hidden = true;
     start.textContent = 'Resume';
-    caption(objective());
+    caption(resumeMode === 'sending' ? 'Transmission paused' : objective());
     if (document.pointerLockElement) document.exitPointerLock();
   }
   function finish() {
     mode = 'end';
+    film.hidden = true;
     menu.hidden = false;
     hud.hidden = true;
     start.textContent = 'Play again';
@@ -162,17 +174,19 @@ function boot() {
       location.reload();
       return;
     }
-    mode = 'play';
+    mode = resumeMode;
     menu.hidden = true;
-    hud.hidden = false;
+    hud.hidden = mode === 'sending';
     lock();
     try {
       startAudio();
     } catch {
       /* Audio is optional. */
     }
-    walker.move(0);
-    message(objective(), 7);
+    if (mode === 'play') {
+      walker.move(0);
+      message(objective(), 7);
+    }
   });
   $('#sound').onclick = () => {
     muted = !muted;
@@ -188,10 +202,10 @@ function boot() {
   });
   window.addEventListener('blur', pause);
   document.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') pause();
     if (mode !== 'play') return;
     walker.keys.add(e.code);
     if (e.code === 'KeyE' && !e.repeat) interact();
-    if (e.code === 'Escape') pause();
   });
   document.addEventListener('keyup', (e) => walker.keys.delete(e.code));
   document.addEventListener('mousemove', (e) => {
@@ -199,66 +213,43 @@ function boot() {
       walker.look(e.movementX, e.movementY);
   });
 
-  function lights() {
-    dust.position.set(Math.sin(time * 0.18) * 1.6, Math.sin(time * 0.23) * 0.6, Math.cos(time * 0.16));
-    const distance = camera.position.distanceTo(figure.position);
-    if (
-      mode === 'play' &&
-      seenAt === null &&
-      distance < 19 &&
-      camera.position.z > 12 &&
-      Math.abs(camera.position.x) < 7
-    ) {
-      seenAt = time;
-      cue('door');
-    }
-    const age = seenAt === null ? Infinity : time - seenAt;
-    figure.visible = age < 2 && distance > 7;
-    const elapsed = time - eventTime;
-    const flicker =
-      (age >= 2 && age < 2.35) || (elapsed < 1.65 && Math.sin(elapsed * 21) + Math.sin(elapsed * 33) < 0.22);
-    flashlight.intensity = mode === 'intro' || mode === 'end' || flicker ? 0 : 32;
-    const pulse = 0.53 + 0.47 * Math.sin(time * 2.7);
-    for (const f of fuses) f.halo.material.opacity = 0.57 + 0.43 * pulse;
-    tower.beacons.forEach((s, i) => (s.material.opacity = i === 4 ? 0.45 + pulse : 0.28 + 0.53 * pulse));
-    building.porch.intensity = flicker ? 0 : count === 2 ? 2 : 15;
-    building.porchGlow.material.opacity = building.porch.intensity / 17;
-    building.windowGlow.material.opacity = 0.56 + 0.21 * pulse;
-    building.emergency.intensity = count === 1 ? 10 + 6 * pulse : 6;
-    building.ceiling.intensity = powered ? 22 : 0;
-    building.sockets.forEach(({ halo, bar }, i) => {
-      bar.material.color.setHex(powered ? 0xc1f5ff : i < count ? 0xff982a : 0x8f2112);
-      halo.material.color.copy(bar.material.color);
-    });
-    scene.fog.far = [86, 74, 62, 51][count];
-    tower.light.color.setHex(powered ? 0xc6efff : 0xff3021);
-    tower.led.material.color.copy(tower.light.color);
-    tower.button.material.color.copy(tower.light.color);
-    tower.light.intensity = powered ? 24 : 8;
-    if (mode === 'sending') tower.light.intensity = 35 + 22 * Math.sin(time * 9);
-  }
-
   let previous = performance.now();
   function frame(now) {
-    const dt = Math.min((now - previous) / 1000, 0.075);
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - previous) / 1000, 0.12);
     previous = now;
-    if (mode !== 'paused') time += dt;
+    if (mode === 'paused') return;
+    time += dt;
     if (mode === 'play') {
-      walker.move(dt);
+      walker.move(Math.min(dt, 0.075));
       focus();
-      if (time > messageUntil) $('#message').textContent = '';
-    } else if (mode === 'sending' && time - sendTime >= 3.6) finish();
+      if (messageUntil && time > messageUntil) {
+        $('#message').textContent = '';
+        messageUntil = 0;
+      }
+      camera.fov = 70;
+    } else if (mode === 'sending') {
+      const elapsed = time - sendTime;
+      const { fade, caption } = transmission(camera, elapsed);
+      film.style.setProperty('--fade', fade);
+      if (subtitle.textContent !== caption) subtitle.textContent = caption;
+      if (elapsed >= 8.72) finish();
+    }
     if (mode === 'intro' || mode === 'end') {
       camera.position.set(-6, 1.55, 29);
       camera.fov = 57;
       const narrow = Math.max(0, 1.6 - camera.aspect);
       const tilt = camera.aspect < 1 ? 0.11 : 0.21 + narrow * 0.09;
       camera.rotation.set(tilt, 0.075 - narrow * 0.265 + 0.002 * Math.sin(time * 0.2), 0, 'YXZ');
-    } else camera.fov = 70;
+    }
+    clouds.value = time;
+    drift(time, count, camera);
+    dust.position.set(Math.sin(time * 0.18) * 1.6, Math.sin(time * 0.23) * 0.6, Math.cos(time * 0.16));
     camera.updateProjectionMatrix();
-    lights();
+    updateEvents({ time, dt, mode, count, eventTime, powerTime, sendTime });
+    world.update(camera);
+    renderer.shadowMap.autoUpdate = mode === 'play';
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
   }
   frame(previous);
   start.textContent = 'Start Game';

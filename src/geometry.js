@@ -4,7 +4,7 @@ import { texture, surface } from './art.js';
 // Batch fixed scenery into spatial cells so dense forest sections can be culled.
 export function scenery(scene) {
   const cube = new T.BoxGeometry(),
-    rock = new T.DodecahedronGeometry(0.5, 0);
+    rock = new T.IcosahedronGeometry(0.5, 0);
   const pole = new T.CylinderGeometry(0.5, 0.5, 1, 7);
   const materials = {};
   for (const type of ['plain', 'siding', 'metal', 'grit']) {
@@ -14,11 +14,13 @@ export function scenery(scene) {
     });
   }
   const obj = new T.Object3D(),
+    cells = [],
     batches = new Map(),
     up = new T.Vector3(0, 1, 0);
+  const panels = new T.MeshBasicMaterial();
   function place(geo, x, y, z, w, h, d, color, type = 'plain', rotation = 0) {
-    const key = [geo.id, type, Math.floor(x / 30), Math.floor(z / 30)].join('/');
-    if (!batches.has(key)) batches.set(key, { geo, mat: materials[type], items: [] });
+    const key = [geo.id, type, Math.round(x / 28), Math.round(z / 28)].join('/');
+    if (!batches.has(key)) batches.set(key, { geo, mat: materials[type] || panels, items: [] });
     obj.position.set(x, y, z);
     obj.scale.set(w, h, d);
     if (typeof rotation === 'number') obj.rotation.set(0, rotation, 0);
@@ -52,7 +54,7 @@ export function scenery(scene) {
   const walls = [];
   function solid(x, y, z, w, h, d, color, type) {
     box(x, y, z, w, h, d, color, type);
-    walls.push({ x, z, w, d });
+    walls.push({ x, z, w, d, top: y + h / 2 });
   }
   function mesh(geo, mat, x, y, z) {
     const m = new T.Mesh(geo, mat);
@@ -64,6 +66,9 @@ export function scenery(scene) {
     const block = mesh(cube, new T.MeshBasicMaterial({ color }), x, y, z);
     block.scale.set(w, h, d);
     return block;
+  }
+  function indicator(x, y, z, w, h, d, color) {
+    box(x, y, z, w, h, d, color, 'unlit');
   }
   function sign(text, x, y, z, width, height, angle = 0, bg = '#19282d', fg = '#ffefd1') {
     const map = texture(512, 128, (c) => {
@@ -116,11 +121,37 @@ export function scenery(scene) {
     scene.add(s);
     return s;
   }
+  // Keep a constant shader light count. Distant lights still have emissive bulbs and halos.
+  const lamps = [];
+  const slots = Array.from({ length: 3 }, () => {
+    const light = new T.PointLight(0xffffff, 0, 1, 1.6);
+    scene.add(light);
+    return light;
+  });
   function lamp(x, y, z, color, intensity, range) {
     const light = new T.PointLight(color, intensity, range, 1.6);
     light.position.set(x, y, z);
-    scene.add(light);
+    lamps.push(light);
     return light;
+  }
+  function update(camera) {
+    const p = camera.position;
+    for (const light of lamps) {
+      const d = light.position.distanceTo(p);
+      light.weight = light.intensity / (2 + d * d);
+    }
+    lamps.sort((a, b) => b.weight - a.weight);
+    slots.forEach((slot, i) => {
+      const light = lamps[i];
+      slot.position.copy(light.position);
+      slot.color.copy(light.color);
+      slot.intensity = light.intensity;
+      slot.distance = light.distance;
+    });
+    for (const group of cells) {
+      const { center, radius } = group.boundingSphere;
+      group.visible = center.distanceToSquared(p) < (scene.fog.far + radius) ** 2;
+    }
   }
   function finish() {
     for (const { geo, mat, items } of batches.values()) {
@@ -129,9 +160,30 @@ export function scenery(scene) {
         group.setMatrixAt(i, matrix);
         group.setColorAt(i, color);
       });
+      group.computeBoundingSphere();
+      group.castShadow = group.receiveShadow = mat !== panels;
+      group.matrixAutoUpdate = false;
+      cells.push(group);
       scene.add(group);
     }
     batches.clear();
   }
-  return { scene, box, cylinder, stone, beam, solid, walls, mesh, bright, sign, glow, lamp, finish, place };
+  return {
+    scene,
+    box,
+    cylinder,
+    stone,
+    beam,
+    solid,
+    walls,
+    mesh,
+    bright,
+    indicator,
+    sign,
+    glow,
+    lamp,
+    finish,
+    place,
+    update,
+  };
 }

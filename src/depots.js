@@ -13,7 +13,7 @@ export function depots(g) {
   function drum(x, z) {
     cylinder(x, 0.59, z, 0.85, 1.18, 0.85, 0x784335, 'grit');
     for (const y of [0.1, 0.91, 1.16]) cylinder(x, y, z, 0.88, 0.06, 0.88, dark);
-    g.walls.push({ x, z, w: 0.78, d: 0.78 });
+    g.walls.push({ x, z, w: 0.78, d: 0.78, top: 1.19 });
   }
   // Pump house with missing doors, pipework and two dead compressors.
   solid(-44, 1.95, -29, 12, 3.9, 0.2, metal, 'metal');
@@ -54,15 +54,22 @@ export function depots(g) {
   for (const z of [20, 21, 22]) drum(62, z);
   drum(61, 20);
 
-  const glass = new T.CylinderGeometry(0.087, 0.087, 0.38, 8);
+  const glass = new T.CylinderGeometry(0.082, 0.082, 0.38, 8);
   const cap = new T.CylinderGeometry(0.104, 0.104, 0.095, 8);
   function fuse(x, y, z) {
-    const parts = [mesh(glass, new T.MeshBasicMaterial({ color: 0xe2fbff }), x, y, z)];
+    const tube = mesh(glass, new T.MeshBasicMaterial({ color: 0xb1ecfe }), x, y, z);
+    const parts = [tube];
+    const band = mesh(cap, new T.MeshBasicMaterial({ color: 0x294047 }), x, y, z);
+    band.scale.set(0.86, 0.76, 0.86);
+    parts.push(band);
     for (const s of [-1, 1]) {
-      parts.push(mesh(cap, new T.MeshLambertMaterial({ color: 0xe5af61 }), x, y + s * 0.22, z));
+      parts.push(
+        mesh(cap, new T.MeshLambertMaterial({ color: 0x995925, emissive: 0x704926 }), x, y + s * 0.22, z),
+      );
     }
-    const halo = glow(x, y, z + 0.1, 1.85, 0xbdeaff);
-    return { point: new T.Vector3(x, y, z + 0.34), parts, halo, taken: false };
+    const halo = glow(x, y, z, 1.68, 0x92edff);
+    const pool = lamp(x, y + 0.28, z + 0.22, 0x78dbff, 1, 2.8);
+    return { point: new T.Vector3(x, y, z), parts, halo, pool, taken: false };
   }
   return [fuse(-5.14, 1.32, -4.91), fuse(-39.39, 1.4, -27.72), fuse(56.48, 1.46, 20.49)];
 }
