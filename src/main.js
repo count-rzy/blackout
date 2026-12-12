@@ -5,6 +5,10 @@ import { scenery } from './geometry.js';
 import { forest } from './forest.js';
 import { station, mast, utilityLines } from './site.js';
 import { depots } from './depots.js';
+import { equipment } from './equipment.js';
+import { puzzles } from './puzzles.js';
+import { reader } from './reader.js';
+import { encounter } from './listener.js';
 import { player } from './player.js';
 import { cue, startAudio, quiet, soundOn } from './audio.js';
 
@@ -33,17 +37,21 @@ function boot() {
   const tower = mast(world),
     building = station(world),
     fuses = depots(world);
-  utilityLines(world);
+  const kit = equipment(world, fuses);
+  const state = puzzles(), hunt = encounter();
+  const panel = reader(state, unlock, transmit);
+  const reflectors = utilityLines(world);
   shadeGround();
   world.finish();
   const walker = player(camera, world.walls);
   const figure = watcher(scene);
-  const updateEvents = events(camera, figure, fuses, scene, flashlight, tower, building);
+  const updateEvents = events(camera, figure, fuses, scene, flashlight, tower, building, walker);
   const film = $('#film'),
     subtitle = $('#film span'),
     prompt = $('#prompt'),
     promptText = $('#prompt span');
   let resumeMode = 'play',
+    faultTime = -Infinity,
     powerTime = Infinity;
   let mode = 'intro',
     time = 0,
@@ -74,52 +82,124 @@ function boot() {
     $('#caption').textContent = text;
   }
   function objective() {
-    if (powered) return 'Transmit at the base of the tower behind Relay 07.';
+    if (hunt.phase === 'caught') return 'Press E after resuming to retry.';
+    if (hunt.active) return 'Stand still behind the desk in the blue zone.';
+    if (powered) return 'Tune the transmitter at the base of the tower behind Relay 07.';
     if (count === 3) return 'Restore power in the right wing of Relay 07.';
     const areas = ['Archive', 'Pump house', 'Service yard'];
     return 'Find the missing fuses\n' + areas.filter((_, i) => !fuses[i].taken).join('  /  ');
   }
 
   function focus() {
-    target = fuses.find((f) => !f.taken && walker.facing(f.point, 1.95));
-    let label = 'Take fuse';
-    if (!target && walker.facing(building.point)) {
-      target = building;
-      label = powered ? 'Power online' : count === 3 ? 'Restore power' : 'Check panel';
+    target = null;
+    let best = 0;
+    function consider(item, label, reach) {
+      const score = walker.aim(item.point, reach);
+      if (score <= best) return;
+      best = score;
+      target = item;
+      if (promptText.textContent !== label) promptText.textContent = label;
     }
-    if (!target && walker.facing(tower.point)) {
-      target = tower;
-      label = powered ? 'Send final signal' : 'Check transmitter';
+    if (!hunt.active && !panel.active) {
+      fuses.forEach((f, i) => {
+        if (state.solved[i] && !f.taken) consider(f, 'Take fuse', 1.95);
+      });
+      for (const item of kit.controls) {
+        const { id, label } = item;
+        if (id.startsWith('case') && state.solved[id.at(-1)]) continue;
+        if ((id === 'bleed' || id === 'feed') && state.solved[1]) continue;
+        if (id.startsWith('switch')) {
+          if (!state.solved[2]) consider(item, label + (state.switches[id.at(-1)] ? ' ON · lower' : ' OFF · lift'));
+        } else if (id !== 'test' || !state.solved[2]) consider(item, label);
+      }
+      consider(building, powered ? 'Power online' : count === 3 ? 'Restore power' : 'Check panel');
+      consider(tower, powered ? 'Tune transmitter' : 'Check transmitter');
     }
     if (prompt.hidden !== !target) prompt.hidden = !target;
-    if (target && promptText.textContent !== label) promptText.textContent = label;
+  }
+
+  function transmit() {
+    mode = 'sending';
+    walker.keys.clear();
+    film.hidden = false;
+    hud.hidden = true;
+    sendTime = time;
+    cue('send');
+    prompt.hidden = true;
+  }
+
+  function unlock(i) {
+    cue('release');
+    message([
+      'The archive clicks open.\nLast entry — “I pulled the line. It kept my voice.”',
+      'Pressure stable. Fuse released by the back wall.\nPIPE MIC   /   Vale’s pulse. Seven minutes ahead.',
+      'Circuit isolated. Fuse released beside the board.\nFAULT LOG   /   Operator signal still inside the loop.',
+    ][i], 7);
+  }
+
+  function useControl(id) {
+    if (id === 'case0') {
+      if (!state.read) return message('Time lock. Look for the shift log by the archive entrance.');
+      panel.open('code');
+    } else if (id === 'case1') message('Pressure lock. Check the chart on the front compressor.');
+    else if (id === 'case2') message('Circuit open. Read the wiring order at the yard entrance.');
+    else if (id === 'bleed' || id === 'feed') {
+      const wheel = kit.wheels[Number(id === 'feed')];
+      wheel.userData.turn = (wheel.userData.turn || 0) + 1.45;
+      if (!state.valve(id)) {
+        cue('grind');
+        message('Pressure lost. Start again.\nChart on the front of the left compressor.');
+      } else {
+        cue('valve');
+        if (state.solved[1]) unlock(1);
+        else message('Pressure cycle   /   ' + state.pressure + ' of 4', 2);
+      }
+    } else if (id.startsWith('switch')) {
+      state.toggle(Number(id.at(-1)));
+      cue('click');
+      message('Blue is connected. Press TEST to apply.', 2);
+    } else if (id === 'test') {
+      if (state.test()) {
+        faultTime = -Infinity;
+        unlock(2);
+      } else if (time - faultTime > 2) {
+        cue(faultTime === -Infinity ? 'fault' : 'click');
+        faultTime = time;
+        message('Overload. Check the wiring order on the transformer.');
+      }
+    } else panel.open(id);
+    if (panel.active) walker.keys.clear();
   }
 
   function interact() {
+    if (hunt.active) {
+      if (hunt.phase === 'caught') {
+        walker.checkpoint();
+        hunt.start();
+        cue('relay');
+      }
+      return;
+    }
     focus();
     if (!target) return;
     if (target === tower) {
-      if (!powered) {
-        message('Transmitter offline. Check the power panel inside Relay 07.');
-        return;
-      }
-      mode = 'sending';
+      if (!powered) return message('Transmitter offline. Check the power panel inside Relay 07.');
       walker.keys.clear();
-      film.hidden = false;
-      hud.hidden = true;
-      sendTime = time;
-      cue('send');
-      prompt.hidden = true;
+      panel.open('radio');
     } else if (target === building) {
-      if (powered || count < 3) {
-        message(objective(), 6);
-        return;
-      }
+      if (powered || count < 3) return message(objective(), 6);
       powered = true;
       powerTime = time;
       cue('power');
-      message('Power restored.\n' + objective(), 7);
+      hunt.start();
+    } else if (target.id) {
+      useControl(target.id);
     } else {
+      const trace = [
+        'VALE   /   “I heard myself leave. I’m still here.”',
+        'PIPE MIC   /   The knocks fall into step with you.',
+        'MONITOR OFF   /   Vale’s voice is still on the line.',
+      ][fuses.indexOf(target)];
       target.taken = true;
       target.parts.forEach((m) => (m.visible = false));
       target.halo.visible = false;
@@ -127,17 +207,23 @@ function boot() {
       eventTime = time;
       cue(count);
       $('#count strong').textContent = count + '/3';
-      message(
-        [
-          '',
-          'Fuse recovered   /   1 of 3',
-          'Fuse recovered   /   2 of 3',
-          'All fuses recovered.\n' + objective(),
-        ][count],
-        count === 3 ? 7 : 3,
-      );
+      message(trace + '\n' + objective(), 7);
     }
-    if (mode === 'play') focus();
+    focus();
+  }
+
+  function sweep(dt) {
+    const before = hunt.phase;
+    const warning = hunt.tick(dt, camera.position, walker.still);
+    hud.classList.toggle('seeking', hunt.phase === 'seek');
+    if (before !== hunt.phase) {
+      cue(hunt.phase);
+      if (hunt.phase === 'clear') {
+        message('Power online. The footsteps have stopped.\n' + objective(), 8);
+        return;
+      }
+    }
+    if ($('#message').textContent !== warning) message(warning, Infinity);
   }
 
   function pause() {
@@ -146,6 +232,7 @@ function boot() {
     mode = 'paused';
     walker.keys.clear();
     quiet();
+    $('#reader').hidden = true;
     menu.hidden = false;
     hud.hidden = true;
     start.textContent = 'Resume';
@@ -174,7 +261,9 @@ function boot() {
       location.reload();
       return;
     }
+    const first = mode === 'intro';
     mode = resumeMode;
+    $('#reader').hidden = !panel.active;
     menu.hidden = true;
     hud.hidden = mode === 'sending';
     lock();
@@ -183,7 +272,7 @@ function boot() {
     } catch {
       /* Audio is optional. */
     }
-    if (mode === 'play') {
+    if (first) {
       walker.move(0);
       message(objective(), 7);
     }
@@ -204,12 +293,20 @@ function boot() {
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') pause();
     if (mode !== 'play') return;
-    walker.keys.add(e.code);
+    if (panel.active) {
+      panel.key(e.code, e.repeat);
+      return;
+    }
+    if (hunt.phase !== 'caught') {
+      walker.keys.add(e.code);
+      if (e.code === 'Space' && !e.repeat) walker.jump();
+    }
     if (e.code === 'KeyE' && !e.repeat) interact();
   });
   document.addEventListener('keyup', (e) => walker.keys.delete(e.code));
   document.addEventListener('mousemove', (e) => {
-    if (mode === 'play' && (document.pointerLockElement === canvas || e.buttons === 1))
+    const looking = document.pointerLockElement === canvas || e.buttons === 1;
+    if (mode === 'play' && !panel.active && hunt.phase !== 'caught' && looking)
       walker.look(e.movementX, e.movementY);
   });
 
@@ -221,7 +318,9 @@ function boot() {
     if (mode === 'paused') return;
     time += dt;
     if (mode === 'play') {
-      walker.move(Math.min(dt, 0.075));
+      if (hunt.phase !== 'caught') walker.move(Math.min(dt, 0.075));
+      if (hunt.active) sweep(dt);
+      if (hud.hidden !== panel.active) hud.hidden = panel.active;
       focus();
       if (messageUntil && time > messageUntil) {
         $('#message').textContent = '';
@@ -233,7 +332,7 @@ function boot() {
       const { fade, caption } = transmission(camera, elapsed);
       film.style.setProperty('--fade', fade);
       if (subtitle.textContent !== caption) subtitle.textContent = caption;
-      if (elapsed >= 8.72) finish();
+      if (elapsed >= 13.3) finish();
     }
     if (mode === 'intro' || mode === 'end') {
       camera.position.set(-6, 1.55, 29);
@@ -246,8 +345,12 @@ function boot() {
     drift(time, count, camera);
     dust.position.set(Math.sin(time * 0.18) * 1.6, Math.sin(time * 0.23) * 0.6, Math.cos(time * 0.16));
     camera.updateProjectionMatrix();
-    updateEvents({ time, dt, mode, count, eventTime, powerTime, sendTime });
+    const trip = time - faultTime < 1.55;
+    kit.update(state, hunt.active, trip, dt);
+    updateEvents({ time, dt, mode, count, eventTime, powerTime, sendTime, hunt, trip, solved: state.solved });
     world.update(camera);
+    // The posts themselves stay batched. Only draw small halos at close range.
+    for (const halo of reflectors) halo.visible = camera.position.distanceToSquared(halo.position) < 32 ** 2;
     renderer.shadowMap.autoUpdate = mode === 'play';
     renderer.render(scene, camera);
   }

@@ -4,7 +4,7 @@
 
 Relay 07 has gone silent. Follow the gravel road through the forest, recover three fuses and get one last transmission out on **87.6 MHz**.
 
-A small first-person horror game for desktop browsers, built with HTML, CSS, vanilla JavaScript and Three.js. The world, low-resolution textures, night sky and sound are generated locally. The scares are scripted. Nothing chases you.
+A small first-person horror game for desktop browsers, built with HTML, CSS, vanilla JavaScript and Three.js. The world, low-resolution textures, night sky and sound are generated locally. **HORROR-02 · The Listener** adds three field puzzles and one scripted encounter. Audio uses local synthesis, with no microphone access.
 
 ## Run locally
 
@@ -25,18 +25,23 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a WebGL-capable desktop b
 | W A S D | Move |
 | Mouse | Look around |
 | Shift | Hold to run |
-| E | Use the object in front of you when prompted |
+| Space | Jump |
+| A / D or left / right | Select a digit or tune the receiver |
+| W / S or up / down | Change the selected digit |
+| Q | Leave a note, lock or receiver |
+| E | Interact, close a note, confirm a setting or retry when prompted |
 | Esc | Release the pointer, pause and review your objective |
 
 The flashlight is always equipped. Click the game to recapture the pointer, or hold the left mouse button and drag to look if pointer lock is unavailable. You can pause even during the final transmission. Toggle sound from the title or pause screen. Expect brief light flickers and sudden radio noise.
 
 ## Gameplay
 
-1. Follow the gravel tracks and red trail lights to the archive, pump house and service yard. Search in any order. Nearby fuses cast a pulsing blue glow and emit a two-note stereo chirp. Get close and face the cartridge to collect it.
-2. Return to the main power panel in the right wing of the station. Once the counter reads **3/3**, press **E** to restore power.
-3. Follow the path around the station to the tower. Activate its transmitter and wait for the reply.
+1. Follow the road to Relay 07. Search in any order. Read the shift log in the **archive**, work the valves at the **pump house** along the blue trail, and route power at the **service yard** along the amber trail. Look for maintenance plates and face the control you want to use.
+2. Recover each unlocked cartridge. A pulsing glow and stereo chirp identify an exposed fuse. Failed puzzle attempts can be retried immediately.
+3. With all three fuses, restore power in the right wing. Pay attention to the lights and instructions. If caught, retry the encounter without losing your fuses.
+4. Follow the white lights behind the station to the tower. Tune for maximum signal, lock each carrier and send the transmission.
 
-Allow roughly 10–15 minutes for exploration. A direct route can be quicker. Progress lasts for the current page session. **Play Again** starts a fresh run.
+The design target is 15–25 minutes for first-time exploration. A direct route can be much quicker. Progress lasts for the current page session. **Play Again** starts a fresh run.
 
 ## Project structure
 
@@ -44,6 +49,8 @@ Allow roughly 10–15 minutes for exploration. A direct route can be quicker. Pr
 | --- | --- |
 | `index.html`, `style.css` | Game canvas, menus, prompts and HUD |
 | `src/main.js` | Render loop, input, objectives and pause state |
+| `src/equipment.js`, `src/puzzles.js` | Interactive machinery, puzzle state and receiver logic |
+| `src/reader.js`, `src/listener.js` | Notes and instrument displays, timed encounter |
 | `src/events.js` | Scripted scares, light and sound progression, final camera sequence |
 | `src/player.js` | Movement, collision and interaction sight lines |
 | `src/geometry.js` | Shared building blocks, instancing, lights and signs |
@@ -51,3 +58,7 @@ Allow roughly 10–15 minutes for exploration. A direct route can be quicker. Pr
 | `src/site.js`, `src/depots.js` | Station, tower, outbuildings and pickups |
 | `src/art.js`, `src/audio.js` | Procedural artwork, sky, effects and Web Audio cues |
 | `vendor/` | Three.js 0.160.1 ES module and its [MIT license](vendor/LICENSE) |
+
+## Logic checks
+
+Run `node --test game.test.mjs` with Node.js 24. No packages are needed. These checks cover movement, collisions, puzzle retries, tuning and encounter recovery. Browser playtesting is still needed for visuals, audio and navigation.

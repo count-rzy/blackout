@@ -256,6 +256,10 @@ kbd {
   background: #060a10c9;
   padding: 8px 16px;
 }
+#hud.seeking #message {
+  top: 10%;
+  bottom: auto;
+}
 #message:empty,
 [hidden] {
   display: none !important;
@@ -275,4 +279,51 @@ kbd {
   #menu {
     background: linear-gradient(0deg, #030609f5 10%, #05080d77 57%, transparent);
   }
+}
+#reader {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #03070b99;
+  pointer-events: none;
+}
+#reader div {
+  padding: 2em;
+  width: min(38em, 90vw);
+  box-sizing: border-box;
+  font-size: clamp(13px, min(2.3vh, 2vw), 20px);
+  line-height: 1.55;
+  box-shadow: 0 10px 70px #000b;
+  background: #d1c8ae;
+  color: #1c2024;
+  border-left: 0.45em solid #7f2b20;
+  transform: rotate(-1deg);
+}
+#reader header, #reader small {
+  display: block;
+  letter-spacing: 0.09em;
+  padding-block: 0.55em;
+  border-block: 1px solid;
+}
+#reader p, #reader output {
+  white-space: pre-line;
+}
+#reader.display div {
+  background: #081417f5;
+  color: #b4edf1;
+  transform: none;
+  border: 2px solid #546872;
+  box-shadow: inset 0 0 48px #000a, 0 12px 70px #000;
+}
+#reader output:not(:empty) {
+  display: block;
+  color: #e5faff;
+  text-shadow: 0 0 16px #6ecfee88;
+  font-size: 1.6em;
+  text-align: center;
+  margin: 0.8em auto;
+}
+#reader small {
+  border-bottom: none;
 }

@@ -28,7 +28,8 @@ export function depots(g) {
       cylinder(x - 0.7 + i * 0.7, 1.95, -24.52, 0.49, 1.1, 0.49, dark);
       cylinder(x - 0.7 + i * 0.7, 2.48, -24.52, 0.55, 0.14, 0.55, metal);
     }
-    beam([x, 1.15, -23.1], [x, 0.3, -22], 0.26, 0x733a2f);
+    const pipe = x < -44 ? x - 1.06 : x + 1.06;
+    beam([pipe, 0.95, -23.1], [pipe, 0.3, -22], 0.26, 0x733a2f);
   }
   solid(-39.14, 0.56, -28, 1.91, 1.12, 1.15, 0x705b48, 'grit');
   for (const x of [-50, -49, -48]) drum(x, -20);
@@ -43,7 +44,7 @@ export function depots(g) {
   for (const x of [55, 63]) for (const z of [19, 24]) solid(x, 1.85, z, 0.22, 3.7, 0.22, metal);
   box(59, 3.73, 21.5, 8.9, 0.26, 6, dark);
   solid(59, 1.86, 18.74, 8.2, 3.72, 0.23, metal, 'metal');
-  sign('SERVICE YARD', 59, 1.54, 28.14, 4, 0.7);
+  sign('SERVICE YARD', 59, 1.76, 28.14, 4, 0.58);
   marker(59, 2.9, 24.29);
   solid(59, 1.04, 27, 4.9, 2.08, 2.22, metal, 'metal');
   for (let i = 0; i < 4; i++) {

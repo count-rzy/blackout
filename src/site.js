@@ -70,6 +70,8 @@ export function mast(g) {
       box(x + side * 2.3, 0.16 + j * 0.1, z + 2.98, 0.5, 0.09, 0.05, j % 2 ? black : 0xd49946);
   }
   sign('HIGH VOLTAGE', 7.4, 1.54, -10.51, 1.68, 0.42, 0, '#7b2b1e');
+  // Keep the player outside the low criss-cross steelwork behind the console.
+  g.walls.push({ x, z, w: 5, d: 5 });
   const relays = [];
   for (let i = 0; i < 6; i++) {
     const y = 2.6 + i * 3.9;
@@ -311,24 +313,49 @@ export function utilityLines(g) {
   );
   for (const route of tracks.slice(1, 3)) {
     for (const [x, z] of route.slice(1, -1)) {
+      if (x === -19) continue; // Leave the bend sign unobstructed.
       solid(x + 2, 0.9, z - 2, 0.2, 1.8, 0.2, black);
       g.indicator(x + 2, 1.75, z - 2, 0.22, 0.16, 0.22, red);
       glow(x + 2, 1.75, z - 2, 1.8, red);
     }
   }
-  function directions(x, z, lines, angle = 0) {
+  function directions(x, z, lines, angle = 0, back = []) {
     solid(x, 1.2, z, 0.16, 2.4, 0.16, black);
+    // Sample the rotated boards so the camera cannot pass through their ends.
+    for (let u = -1.5; u <= 1.5; u += 0.25)
+      g.walls.push({ x: x + u * Math.cos(angle), z: z - u * Math.sin(angle), w: 0.25, d: 0.14 });
     lines.forEach((text, i) => {
       const y = 2.06 - i * 0.55;
       box(x, y, z, 3.25, 0.53, 0.12, black, 'plain', angle);
-      sign(text, x + 0.14 * Math.sin(angle), y, z + 0.14 * Math.cos(angle), 3.21, 0.51, angle);
+      const dx = 0.14 * Math.sin(angle), dz = 0.14 * Math.cos(angle);
+      sign(text, x + dx, y, z + dz, 3.21, 0.51, angle);
+      if (back[i]) sign(back[i], x - dx, y, z - dz, 3.21, 0.51, angle + Math.PI);
     });
   }
-  directions(-9.25, 29.3, ['← PUMP HOUSE', 'SERVICE YARD →'], 0.18);
-  directions(12.35, 9.4, ['↑ RADIO TOWER', 'SERVICE YARD →'], -0.6);
-  directions(-8.9, 45, ['RELAY 07  ↑']);
-  directions(9.72, -7.8, ['↑ TOWER'], 0.21);
-  directions(-18, 12.7, ['← PUMP HOUSE'], Math.PI * 0.75);
-  directions(-49, -13, ['RELAY 07 →'], Math.PI);
-  directions(55, 42, ['RELAY 07 →'], Math.PI);
+  // North is -Z. At the junction the signs face the arrival path (+Z).
+  // Facing back out from the station reverses left and right.
+  directions(-4.2, 7.65, ['← PUMP HOUSE', 'SERVICE YARD →'], 0.05,
+    ['PUMP HOUSE →', '← SERVICE YARD']);
+  directions(11.4, 6.2, ['↖ RADIO TOWER', 'SERVICE YARD ↗'], -0.78);
+  directions(-9.55, 45, ['RELAY 07  ↑']);
+  // Follow each road's tangent. An up arrow means continue along the trail.
+  directions(-18, 7.05, ['↖ PUMP HOUSE'], 1.81, ['↑ RELAY 07']);
+  directions(-52.4, 1, ['↑ PUMP HOUSE'], 0.1, ['↑ RELAY 07']);
+  directions(34.3, 24, ['↑ SERVICE YARD'], Math.PI, ['↑ RELAY 07']);
+  directions(53.92, 36.5, ['↑ SERVICE YARD'], -0.22, ['↑ RELAY 07']);
+  directions(10.3, -7.8, ['↑ TOWER'], 0.21);
+  const reflectors = [];
+  for (const route of tracks.slice(1, 4)) {
+    const curve = new T.CatmullRomCurve3(route.map(([x, z]) => new T.Vector3(x, 0, z)));
+    const steps = Math.ceil(curve.getLength() / 9);
+    for (let i = 1; i < steps; i++) {
+      const p = curve.getPointAt(i / steps), t = curve.getTangentAt(i / steps);
+      const x = p.x + 2.13 * t.z, z = p.z - 2.13 * t.x;
+      const color = route === tracks[1] ? 0x6ac5eb : route === tracks[2] ? 0xff9e50 : 0xc5f5ff;
+      box(x, 0.32, z, 0.11, 0.64, 0.11, black);
+      g.indicator(x, 0.68, z, 0.12, 0.12, 0.12, color);
+      reflectors.push(glow(x, 0.7, z, 0.85, color));
+    }
+  }
+  return reflectors;
 }
