@@ -134,13 +134,18 @@ export function director(sound = () => {}, random = Math.random, difficulty = no
         cooldown = 4 + random() * 2;
       }
     } else if (a.kind === 'rear') {
-      pursue(dt, view, 5.8, 5);
-      const turned = Math.cos(a.initial - Math.atan2(view.dir.x, view.dir.z)) < -0.34;
       const precise = difficulty.rearLimit !== null;
+      // In Hardcore the Listener advances steadily for the full three-second
+      // deadline. Turning without centering the reticle never stops its approach.
+      // Normal retains the original distant, staged encounter.
+      const rearSpeed = precise ? (a.range - 0.72) / a.wait : 5.8;
+      pursue(dt, view, rearSpeed, precise ? 0 : 5);
+      const turned = Math.cos(a.initial - Math.atan2(view.dir.x, view.dir.z)) < -0.34;
       const seen = turned && (precise ? onBody(view, a.point) : visible(view, a.point, false));
       // Only credit the part of this frame before the deadline.
       a.seen = seen ? a.seen + Math.min(dt, a.wait - a.age + dt) : 0;
       if (a.seen + 1e-9 >= difficulty.dwell) repel();
+      else if (precise && distance(eye, a.point) < 0.78 && clear(eye, a.point)) death = 'rear';
       else if (!precise && !clear(eye, a.point)) a.age -= dt;
       else if (a.age + 1e-9 >= a.wait) death = 'rear';
     } else {

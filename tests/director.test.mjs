@@ -224,6 +224,25 @@ for (const failure of ['off-centre','wall','above','late turn']) {
   });
 }
 
+test('Hardcore rear continues approaching when turned toward but not aimed at', () => {
+  const { d, view, advance } = rear();
+  const point = d.active.point;
+  face(view, point, 0.12); // Turn toward the figure without putting it under the reticle.
+  const gap = () => Math.hypot(view.eye.x - point.x, view.eye.z - point.z);
+  let previous = gap();
+  for (let i = 0; i < 5; i++) {
+    advance(0.5);
+    const current = gap();
+    assert.ok(current < previous - 0.08, 'Listener must keep closing, never freeze at 5 m');
+    assert.equal(d.active.phase, 'tell');
+    assert.equal(d.death, '');
+    previous = current;
+  }
+  assert.ok(previous < 2, 'Hardcore Listener should be close just before the deadline');
+  advance(0.6);
+  assert.equal(d.death, 'rear');
+});
+
 test('Hardcore needs 150 ms continuous centre aim and accepts the head', () => {
   const { d, view, advance } = rear();
   face(view,d.active.point);
