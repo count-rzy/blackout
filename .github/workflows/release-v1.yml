@@ -1,0 +1,75 @@
+name: Publish DEAD SIGNAL v1.0.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dead-signal-v1-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install QA dependency only
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify all unit and gameplay tests
+        run: |
+          npm test
+          npm run journey
+      - name: Create lightweight Windows ZIP package
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="dist/DEAD-SIGNAL"
+          mkdir -p "$bundle/src" "$bundle/vendor" "$bundle/tests" "$bundle/docs"
+          cp index.html style.css package.json START_DEAD_SIGNAL.cmd LICENSE NOTICE README.md "$bundle/"
+          # Windows cmd.exe requires reliable CRLF line endings in the ZIP,
+          # irrespective of the Git checkout's platform.
+          sed -i 's/\r$//; s/$/\r/' "$bundle/START_DEAD_SIGNAL.cmd"
+          cp -R src/. "$bundle/src/"
+          cp -R vendor/. "$bundle/vendor/"
+          cp tests/server.mjs tests/launch.mjs "$bundle/tests/"
+          cp docs/dead-signal.jpg "$bundle/docs/"
+          test -s "$bundle/index.html"
+          test -s "$bundle/src/main.js"
+          test -s "$bundle/tests/launch.mjs"
+          test -s "$bundle/vendor/three.module.min.js"
+          test -s "$bundle/package.json"
+          node --check "$bundle/tests/launch.mjs"
+          node --check "$bundle/tests/server.mjs"
+          (cd dist && zip -qr DEAD-SIGNAL-Windows.zip DEAD-SIGNAL)
+          (cd dist && sha256sum DEAD-SIGNAL-Windows.zip > SHA256SUMS.txt)
+          test -s dist/DEAD-SIGNAL-Windows.zip
+      - name: Publish GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v1.0.0 already exists. Refusing to replace it."
+            exit 1
+          fi
+          gh release create v1.0.0 \
+            "dist/DEAD-SIGNAL-Windows.zip#DEAD SIGNAL — Windows ZIP" \
+            dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "DEAD SIGNAL v1.0.0 — No Second Chances" \
+            --notes-file docs/RELEASE_NOTES_v1.0.0.md \
+            --latest \
+            --repo "$GITHUB_REPOSITORY"
