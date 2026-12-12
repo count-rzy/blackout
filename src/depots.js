@@ -6,8 +6,14 @@ export function depots(g) {
   const metal = 0x525965,
     dark = 0x1c232c;
   function marker(x, y, z) {
-    bright(x, y, z, 0.42, 0.19, 0.18, red);
-    glow(x, y, z + 0.12, 4, red);
+    // Suspended trouble light, with an opaque shade beneath the lens.
+    cylinder(x, y + 0.37, z, 0.054, 0.74, 0.054, dark);
+    cylinder(x, y, z, 0.155, 0.19, 0.155, red, 'unlit');
+    for (const s of [-1, 1]) {
+      cylinder(x, y + s * 0.11, z, 0.24, 0.05, 0.24, metal);
+      box(x + 0.08 * s, y, z + 0.03, 0.026, 0.23, 0.028, dark);
+    }
+    glow(x, y, z + 0.1, 1.55, red).material.opacity = 0.56;
     lamp(x, y - 0.36, z + 0.67, red, 10, 7);
   }
   function drum(x, z) {
@@ -19,7 +25,8 @@ export function depots(g) {
   solid(-44, 1.95, -29, 12, 3.9, 0.2, metal, 'metal');
   for (const x of [-50, -38]) solid(x, 1.95, -25, 0.2, 3.9, 8, metal, 'metal');
   for (const x of [-47.75, -40.25]) solid(x, 1.95, -21, 4.5, 3.9, 0.2, metal, 'metal');
-  box(-44, 3.99, -25, 12.8, 0.28, 9, dark);
+  box(-44, 0.015, -25, 11.8, 0.05, 7.9, metal, 'metal');
+  solid(-44, 3.99, -25, 12.8, 0.28, 9, dark);
   sign('PUMP HOUSE', -44, 3.4, -20.79, 4, 0.78);
   marker(-44, 2.91, -20.82);
   for (const x of [-46.9, -41.1]) {
@@ -35,6 +42,13 @@ export function depots(g) {
   for (const x of [-50, -49, -48]) drum(x, -20);
   for (const x of [-50, -49]) drum(x, -19);
 
+  // Packing pallets and a low pipe beside the loading apron.
+  for (const [x, z] of [[-41, -19], [62, 34]]) {
+    solid(x, 0.23, z, 1.65, 0.46, 1.14, 0x805c42, 'grit');
+    for (const dx of [-0.68, 0, 0.68]) box(x + dx, 0.23, z, 0.1, 0.48, 1.16, dark);
+    solid(x, 0.21, z + 2, 2.32, 0.42, 0.2, 0x844631, 'metal');
+  }
+
   // Service yard. A fenced transformer and a shelter at the end of the trail.
   for (const x of [54, 64]) {
     solid(x, 1.16, 25, 0.16, 2.32, 13, dark);
@@ -42,7 +56,7 @@ export function depots(g) {
     solid(x, 1.18, 31.5, 5.2, 2.36, 0.17, metal, 'metal');
   }
   for (const x of [55, 63]) for (const z of [19, 24]) solid(x, 1.85, z, 0.22, 3.7, 0.22, metal);
-  box(59, 3.73, 21.5, 8.9, 0.26, 6, dark);
+  solid(59, 3.73, 21.5, 8.9, 0.26, 6, dark);
   solid(59, 1.86, 18.74, 8.2, 3.72, 0.23, metal, 'metal');
   sign('SERVICE YARD', 59, 1.76, 28.14, 4, 0.58);
   marker(59, 2.9, 24.29);

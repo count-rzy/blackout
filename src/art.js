@@ -224,8 +224,8 @@ export function torch(camera, renderer) {
     c.fillRect(0, 0, 128, 128);
   });
   light.map.magFilter = T.LinearFilter;
-  light.position.set(0.12, -0.12, 0);
-  light.target.position.set(0.03, -0.22, -6);
+  light.position.set(0, 0, 0);
+  light.target.position.set(0, 0, -6);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   light.castShadow = true;
@@ -266,7 +266,10 @@ export function motes(scene) {
 // A single, deliberately off-balance figure under the entrance light.
 export function watcher(scene) {
   const figure = new T.Group();
-  const shade = new T.MeshBasicMaterial({ color: 0x040508 });
+  const shade = new T.MeshLambertMaterial({ color: 0x19191e, flatShading: true,
+    transparent: true, emissive: 0x030407 });
+  const limbs = [];
+  Object.assign(figure.userData, { limbs, shade });
   function part(geo, x, y, z, tilt = 0) {
     const mesh = new T.Mesh(geo, shade);
     mesh.position.set(x, y, z);
@@ -280,9 +283,11 @@ export function watcher(scene) {
   part(new T.CylinderGeometry(0.11, 0.08, 0.25, 6), 0, 1.77, 0);
   part(new T.CylinderGeometry(0.266, 0.19, 0.88, 7), 0, 1.29, 0);
   for (const side of [-1, 1]) {
-    part(new T.BoxGeometry(0.15, 1, 0.17), side * 0.13, 0.52, 0, side * 0.045);
-    part(new T.CylinderGeometry(0.078, 0.045, 1.16, 5), side * 0.308, 1.13, 0, side * 0.096);
-    part(new T.BoxGeometry(0.084, 0.21, 0.08), side * 0.36, 0.5, 0.012, side * 0.19);
+    const leg = part(new T.BoxGeometry(0.15, 1, 0.17), side * 0.13, 0.52, 0, side * 0.045);
+    const arm = part(new T.CylinderGeometry(0.078, 0.045, 1.16, 5), side * 0.308, 1.13, 0, side * 0.096);
+    const hand = part(new T.BoxGeometry(0.084, 0.21, 0.08), 0, -0.63, 0.012, side * 0.09);
+    arm.add(hand);
+    limbs.push({ leg, arm, side });
   }
   figure.position.set(-0.27, 0, 5.17);
   figure.visible = false;

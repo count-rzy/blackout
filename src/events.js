@@ -1,11 +1,12 @@
+import { t } from './locale.js';
 import * as T from '../vendor/three.module.min.js';
 import { cue, locate, ambience } from './audio.js';
 import { random, texture } from './art.js';
 
 const smooth = T.MathUtils.smoothstep;
 
-// One short sequence plays on the way in. Wait until the doorway is actually in view.
-export function events(camera, figure, fuses, scene, flashlight, tower, building, walker) {
+// The same rig carries distant sightings, attacks and the final echo.
+export function events(camera, figure, fuses, scene, flashlight, tower, building, walker, backlight, aura) {
   const direction = new T.Vector3(),
     offset = new T.Vector3();
   const interference = document.querySelector('#noise');
@@ -21,7 +22,8 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
   grain.dispose();
   const trail = [[-54, 12], [-35, 21], [-18, 10], [24, 7], [39, 20], [36, 40], [0, -3.4]]
     .map(([x, z]) => new T.Vector3(x, 1.5, z));
-  let watched = false;
+  let watched = false, doorway = false, retreat = Infinity, origin;
+  const { shade, head, limbs } = figure.userData;
   let sighting = -Infinity,
     nextPing = 0,
     nextRadio = 0,
@@ -31,7 +33,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     interference.style.opacity = strength;
     if (strength) interference.style.backgroundPositionY = Math.floor(time * 29) * 71 + 'px';
   }
-  function update({ time, dt, mode, count, eventTime, powerTime, sendTime, hunt, trip, solved }) {
+  function update({ time, dt, mode, count, eventTime, powerTime, sendTime, hunt, trip, solved, attack, burstLight, reading }) {
     const age = time - eventTime,
       power = time - powerTime,
       tx = time - sendTime;
@@ -41,61 +43,87 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     const position = camera.position;
     const inside = Math.abs(position.x) < 8 && position.z < 5 && position.z > -6;
     camera.getWorldDirection(direction);
-    let distance = position.distanceTo(figure.position);
-    if (playing && !watched && count >= 2 && !hunt.active && !online && age > 5 && time - sighting > 12) {
-      const spot = trail.find((p) => position.distanceTo(p) > 7 && walker.aim(p, 16) > 0.94);
+    const passing = hunt.phase === 'pass';
+    const reply = sending && tx > 7.75;
+    const quiet = playing && !hunt.active && !online && !reading && !attack;
+    if (quiet && !origin) {
+      let spot;
+      if (!doorway && count === 0 && position.z > 14 && position.z < 26 && Math.abs(position.x) < 7 &&
+          walker.aim(figure.position.set(-0.27, 1.5, 5.2), 23) > 0.92) {
+        doorway = true;
+        spot = figure.position.clone();
+        cue('door');
+      } else if (!watched && count >= 2 && age > 5) {
+        spot = trail.find(p => position.distanceTo(p) > 9 && walker.aim(p, 20) > 0.94);
+        if (spot) {
+          watched = true;
+          offset.subVectors(spot, position).normalize();
+          cue('watch', offset.z * direction.x - offset.x * direction.z);
+        }
+      }
       if (spot) {
-        watched = true;
+        origin = spot;
         sighting = time;
-        figure.position.set(spot.x, 0, spot.z);
-        distance = position.distanceTo(figure.position);
-        offset.subVectors(spot, position).normalize();
-        cue('watch', T.MathUtils.clamp(offset.z * direction.x - offset.x * direction.z, -1, 1));
+        retreat = Infinity;
       }
     }
-    if (
-      playing &&
-      sighting === -Infinity &&
-      distance < 20 &&
-      position.z > 12 &&
-      Math.abs(position.x) < 7 &&
-      offset.subVectors(figure.position, position).normalize().dot(direction) > 0.93
-    ) {
-      sighting = time;
-      cue('door');
-    }
+    if (attack || hunt.active) origin = null;
     const elapsed = time - sighting;
-    const passing = hunt.phase === 'pass';
-    const caught = hunt.phase === 'caught';
-    const reply = sending && tx > 7.75;
-    figure.visible = playing && elapsed < 2.36 && distance > (watched ? 4 : 6);
-    if (passing) {
-      const t = 4.6 - hunt.remaining;
-      figure.visible = t < 4.2;
-      figure.position.set(1.85 + 2.18 * smooth(t, 0, 2.8), 0.07, 2.94);
-    } else if (reply) {
-      figure.visible = true;
-      figure.position.set(0, 0, 5.54);
+    if (origin && (elapsed > 6 || position.distanceTo(origin) < 7.8 ||
+        (elapsed > 1.3 && offset.subVectors(origin, position).normalize().dot(direction) < 0.4)))
+      retreat = Math.min(retreat, time);
+    const leaving = smooth(time - retreat, 0, 1.35);
+    if (leaving === 1) origin = null;
+
+    figure.visible = !!(playing && (origin || attack)) || reply;
+    aura.visible = false;
+    backlight.intensity = 0;
+    if (figure.visible) {
+      const age = attack ? attack.age : reply ? tx - 7.75 : elapsed;
+      const recoil = attack?.phase === 'recoil' ? smooth(age, 0, 0.89) : 0;
+      const rush = attack?.phase === 'rush' ? smooth(age - attack.wait, 0, 0.44) : 0;
+      const tilt = attack ? (attack.index % 3 - 1) * 0.57 : -0.53;
+      const lean = smooth(age, 0.44, 1.42);
+      const source = attack?.point || (reply ? { x: 0, z: 5.54 } : origin);
+      figure.position.set(source.x, 0, source.z);
+      figure.rotation.y = Math.atan2(position.x - source.x, position.z - source.z);
+      figure.translateZ(-recoil * 2.1 - (!attack && !reply ? leaving * 1.5 : 0));
+      figure.rotation.x = rush * 0.24 - recoil * 0.47;
+      figure.rotation.z = tilt * 0.14 * lean;
+      figure.position.y = rush * (0.07 * Math.sin(age * 20)) + recoil * 0.18;
+      head.rotation.set(-rush * 0.45, lean * 0.42, tilt * lean + recoil * 0.89);
+      head.position.x = 0.05 - lean * tilt * 0.18;
+      for (const { arm, leg, side } of limbs) {
+        const swing = side * rush * Math.sin(age * 16);
+        leg.rotation.x = swing * 0.78;
+        leg.position.z = -swing * 0.34;
+        arm.rotation.x = -rush * 1.3 - swing * 0.39 + recoil * 0.84;
+        arm.position.z = rush * 0.54 - recoil * 0.41;
+        arm.rotation.z = side * (0.096 + recoil * 0.92 + rush * 0.24);
+      }
+      shade.opacity = attack ? (attack.phase === 'recoil' ? 1 - recoil : 0.24 + 0.76 * smooth(age, 0, 0.48))
+        : reply ? 1 : smooth(age, 0, 0.84) * (1 - leaving);
+      shade.emissive.setHex(0x030407);
+      if (attack) {
+        offset.subVectors(figure.position, position).normalize();
+        backlight.position.copy(figure.position).addScaledVector(offset, 1.36);
+        backlight.position.y = 1.9;
+        backlight.intensity = 21 * shade.opacity;
+        // A patch of cold mist behind the silhouette keeps it legible against pines.
+        aura.visible = true;
+        aura.position.copy(backlight.position);
+        aura.position.y = 1.36;
+        aura.material.opacity = shade.opacity * (0.47 + 0.06 * Math.sin(time * 11));
+        shade.emissive.setHex(burstLight && attack.phase === 'recoil' ? 0xded6c4 : 0x121820);
+      }
     }
-    figure.rotation.y = Math.atan2(position.x - figure.position.x, position.z - figure.position.z);
-    const lean = smooth(passing ? 4.6 - hunt.remaining - 1 : reply ? tx - 7.75 : elapsed, 1, 2.3);
-    figure.userData.head.rotation.z = -lean * 0.53;
-    figure.userData.head.position.x = 0.05 + lean * 0.088;
-    figure.rotation.z = lean * 0.049;
-    const dark = trip || caught || passing ||
-      (elapsed >= 2.36 && elapsed < 2.74) ||
-      (count === 3 && age > 0.5 && age < 2.06) ||
+    const dark = trip || passing || (count === 3 && age > 0.5 && age < 2.06) ||
       (power > 0.67 && power < 1.3);
-    const dip =
-      (count === 1 && ((age > 0.74 && age < 1) || (age > 1.78 && age < 2.04))) ||
-      (count === 2 && age > 2.8 && age < 3.35);
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.7);
-    flashlight.intensity = playing && !dark ? (dip ? 5 : 41) : 0;
-    flashlight.target.position.x = 0.04 + Math.sin(time * 1.5) * 0.026;
-    flashlight.target.position.y = -0.23 + Math.sin(time * 2.2) * 0.031;
+    flashlight.intensity = playing ? 380 * smooth(burstLight, 0, 0.36) : 0;
     if (playing || sending) {
       if (time > nextMix) {
-        ambience(time, inside, online, count, elapsed < 2.36 || hunt.active || tx > 4.5);
+        ambience(time, inside, online, count, attack || origin || hunt.active || tx > 4.5);
         nextMix = time + 0.22;
       }
       if (inside && count > 0 && !online && age > 7 && time > nextRadio) {
@@ -139,7 +167,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     building.windowGlow.material.opacity = dark ? 0.05 : 0.53 + 0.22 * pulse;
     building.emergency.intensity = dark ? 0 : online ? 9 : count ? 7 + 5 * pulse : 5;
     building.emergency.color.setHex(online ? 0xbdefff : 0xff2518);
-    building.ceiling.intensity = online && !dark ? 23 : 0;
+    building.ceiling.intensity = dark ? 0 : online ? 23 : 4;
     building.strips.forEach((m, i) => (m.visible = !dark && power > 1.32 + i * 0.36));
     building.sockets.forEach(({ halo, bar }, i) => {
       const active = power > i * 0.32;
@@ -167,8 +195,18 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     });
     const hiss = (count === 1 && age > 0.74 && age < 2.02) || (count === 3 && age > 0.51 && age < 0.93);
     const burst = (tx > 4.48 && tx < 4.84) || (tx > 7.56 && tx < 7.93);
-    staticBurst(caught ? 0.44 : trip ? 0.25 : sending && burst ? 0.59 : playing && hiss ? 0.17 * (1 + Math.sin(time * 19)) : 0.0, time);
+    staticBurst(attack?.phase === 'recoil' ? 0.13 * (1 - attack.age) : trip ? 0.25 : sending && burst ? 0.59 : playing && hiss ? 0.17 * (1 + Math.sin(time * 19)) : 0.0, time);
   }
+  update.reset = nextWalker => {
+    walker = nextWalker;
+    watched = doorway = false;
+    origin = null;
+    sighting = -Infinity;
+    retreat = Infinity;
+    nextPing = nextRadio = nextMix = 0;
+    fogRange = 86;
+  };
+  update.watching = () => !!origin;
   return update;
 }
 
@@ -189,10 +227,10 @@ export function transmission(camera, elapsed) {
   }
   const fade = elapsed < 1.4 ? 1 - smooth(Math.abs(elapsed - 0.84), 0, 0.56) : smooth(elapsed, 11.75, 12.72);
   const caption =
-    elapsed < 1.5 ? 'TRANSMITTING   /   87.6 MHz' :
-    elapsed < 4.5 ? '02:31   /   YOU   “Relay Seven, are you there?”' :
-    elapsed < 5.85 ? '' : elapsed < 7.75 ? 'INCOMING   /   02:24' :
-    elapsed < 10.8 ? 'YOUR VOICE   /   “Relay Seven, are you there?”' :
-    'RELAY 07   /   NEW OPERATOR RECORDED';
+    elapsed < 1.5 ? t('sending') :
+    elapsed < 4.5 ? t('you') :
+    elapsed < 5.85 ? '' : elapsed < 7.75 ? t('incoming') :
+    elapsed < 10.8 ? t('reply') :
+    t('recorded');
   return { fade, caption };
 }

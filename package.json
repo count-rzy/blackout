@@ -1,0 +1,12 @@
+{
+  "name": "dead-signal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tests/server.mjs",
+    "test": "node --test game.test.mjs tests/*.test.mjs",
+    "smoke": "node tests/browser.mjs",
+    "journey": "node tests/browser.mjs full"
+  },
+  "devDependencies": { "playwright-core": "1.57.0" }
+}

@@ -1,3 +1,4 @@
+import { signText } from './locale.js';
 import * as T from '../vendor/three.module.min.js';
 import { texture, surface } from './art.js';
 
@@ -54,7 +55,7 @@ export function scenery(scene) {
   const walls = [];
   function solid(x, y, z, w, h, d, color, type) {
     box(x, y, z, w, h, d, color, type);
-    walls.push({ x, z, w, d, top: y + h / 2 });
+    walls.push({ x, z, w, d, top: y + h / 2, bottom: Math.max(0, y - h / 2), surface: type === 'metal' ? 'metal' : 'wood' });
   }
   function mesh(geo, mat, x, y, z) {
     const m = new T.Mesh(geo, mat);
@@ -70,8 +71,9 @@ export function scenery(scene) {
   function indicator(x, y, z, w, h, d, color) {
     box(x, y, z, w, h, d, color, 'unlit');
   }
+  const labels = new Map();
   function sign(text, x, y, z, width, height, angle = 0, bg = '#19282d', fg = '#ffefd1') {
-    const map = texture(512, 128, (c) => {
+    function paint(c) {
       c.fillStyle = bg;
       c.fillRect(0, 0, 512, 128);
       c.lineWidth = 4;
@@ -80,8 +82,10 @@ export function scenery(scene) {
       c.fillStyle = fg;
       c.font = 'bold 86px monospace';
       c.textAlign = 'center';
-      c.fillText(text, 256, 94, 462);
-    });
+      c.fillText(signText(text), 256, 94, 462);
+    }
+    const map = texture(512, 128, paint);
+    labels.set(map, { text, paint });
     const label = mesh(
       new T.PlaneGeometry(width, height),
       new T.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0x737373 }),
@@ -183,6 +187,13 @@ export function scenery(scene) {
     glow,
     lamp,
     finish,
+    labels,
+    repaint() {
+      for (const [map, label] of labels) {
+        label.paint(map.image.getContext('2d'));
+        map.needsUpdate = true;
+      }
+    },
     place,
     update,
   };

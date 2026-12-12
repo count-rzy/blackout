@@ -119,9 +119,9 @@ export function station(g) {
   section(0, -6, 16, 0.28);
   section(-4.5, 5, 7, 0.3);
   section(4.5, 5, 7, 0.3);
-  box(0, 3.4, 5, 2, 1.2, 0.3, wall, 'siding');
+  solid(0, 3.4, 5, 2, 1.2, 0.3, wall, 'siding');
   box(0, 0.035, -0.5, 16, 0.07, 11, 0x555455, 'grit');
-  box(0, 4.15, -0.5, 16.9, 0.35, 11.9, black, 'metal');
+  solid(0, 4.15, -0.5, 16.9, 0.35, 11.9, black, 'metal');
   for (const x of [-7.86, -1.1, 1.1, 7.86]) box(x, 2, 5.2, 0.2, 4, 0.2, black);
   for (const x of [-4.55, 4.55]) {
     box(x, 0.36, 5.15, 6.9, 0.72, 0.16, steel, 'grit');
@@ -137,7 +137,7 @@ export function station(g) {
     if (x > 0) beam([x - 1.79, 2.67, 5.4], [x + 1.82, 1.52, 5.4], 0.28, 0x443930);
   }
   const windowGlow = glow(-4.5, 2, 5.62, 9, 0xed3316);
-  box(0, 2.88, 5.79, 3.65, 0.17, 2.1, black);
+  solid(0, 2.88, 5.79, 3.65, 0.17, 2.1, black);
   sign('RELAY  07', 0, 3.55, 5.51, 4.18, 0.81);
   const tube = bright(0, 2.76, 6.22, 1.4, 0.075, 0.11, 0xd9f4fe);
   const porch = lamp(0, 2.56, 6.32, 0xcdefff, 13, 8);
@@ -314,9 +314,10 @@ export function utilityLines(g) {
   for (const route of tracks.slice(1, 3)) {
     for (const [x, z] of route.slice(1, -1)) {
       if (x === -19) continue; // Leave the bend sign unobstructed.
-      solid(x + 2, 0.9, z - 2, 0.2, 1.8, 0.2, black);
-      g.indicator(x + 2, 1.75, z - 2, 0.22, 0.16, 0.22, red);
-      glow(x + 2, 1.75, z - 2, 1.8, red);
+      solid(x + 2, 1.08, z - 2, 0.2, 2.16, 0.2, black);
+      cylinder(x + 2, 2.22, z - 2, 0.09, 0.12, 0.09, red, 'unlit');
+      cylinder(x + 2, 2.31, z - 2, 0.24, 0.06, 0.24, black);
+      glow(x + 2, 2.22, z - 2, 0.95, red);
     }
   }
   function directions(x, z, lines, angle = 0, back = []) {

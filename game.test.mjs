@@ -78,7 +78,7 @@ test('the receiver rejects noise and resolves three different carriers', () => {
   }
 });
 
-test('missing cover and breaking silence both allow a fresh sweep', () => {
+test('missing cover and breaking silence both cause capture, a fresh sweep can succeed', () => {
   const hunt = encounter();
   const zone = { x: 5.5, z: 3 };
   hunt.start();
@@ -119,4 +119,48 @@ test('walk and sprint speed, single jump, landing and solid obstacles', () => {
   walker.jump();
   frames(15);
   assert.ok(camera.position.y > 2.15);
+});
+
+function track(...walls) {
+  const camera = new PerspectiveCamera();
+  const walker = player(camera, walls);
+  walker.look(0.18 / 0.0022, 0);
+  walker.keys.add('KeyW');
+  walker.keys.add('ShiftLeft');
+  const frames = n => { for (let i = 0; i < n; i++) walker.move(1 / 60); };
+  return { camera, walker, frames };
+}
+
+test('jump onto a crate, stand, then walk off the edge and fall', () => {
+  const { camera, walker, frames } = track({ x: -4, z: 55.6, w: 3, d: 2, top: 0.46 });
+  frames(20);
+  assert.ok(camera.position.z > 56.85);
+  walker.jump();
+  frames(27);
+  assert.ok(walker.grounded);
+  assert.equal(walker.feet, 0.46);
+  frames(18);
+  assert.ok(!walker.grounded);
+  walker.jump();
+  frames(18);
+  assert.equal(walker.feet, 0);
+  assert.ok(walker.grounded);
+});
+
+test('clear a low rail but never an adjacent wall', () => {
+  const { camera, walker, frames } = track({ x: -4, z: 56.8, w: 2, d: 0.13, top: 0.36 },
+    { x: -4, z: 55, w: 2, d: 0.1, top: 2 });
+  walker.jump();
+  frames(47);
+  assert.ok(camera.position.z > 55.33 && camera.position.z < 55.44);
+  assert.ok(walker.grounded);
+});
+
+test('underside of a low ceiling stops ascent without stopping horizontal movement', () => {
+  const { camera, walker, frames } = track({ x: -4, z: 58, w: 4, d: 6, bottom: 2.09, top: 3 });
+  walker.jump();
+  frames(9);
+  assert.ok(walker.feet > 0 && walker.feet <= 0.231);
+  frames(22);
+  assert.ok(walker.grounded && camera.position.z < 56);
 });

@@ -1,0 +1,22 @@
+name: DEAD SIGNAL
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/dead-signal]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: for file in src/*.js tests/*.js tests/*.mjs game.test.mjs; do node --check "$file" || exit 1; done
+      - run: npm test
+      - name: Play through in headless Chrome
+        run: npm run journey

@@ -1,19 +1,20 @@
+import { t } from './locale.js';
 import { cue, voice } from './audio.js';
 import { receiver } from './puzzles.js';
 
-const notes = {
-  log: ['RELAY 07   /   NIGHT SHIFT     ·     M. VALE',
-    '02:10   My voice on the return line. “Relay Seven, are you there?” I hadn’t touched the mic.\n\n02:17   I said it. Word for word. The shape outside mouthed it with me.\n\n02:19   Pulled all three fuses. Hid one behind the stacks. Set its lock to the time I HEARD the call, not when I made it.'],
-  pressure: ['PUMP HOUSE   /   PRESSURE CHART',
-    'Use the wheels on the rear wall. One turn per stroke.\n\nOpen the BLEED to clear the line. Give it TWO strokes of FEED. Finish on the same wheel you started with.\n\nVale scratched this into the plate —\n“The knocking starts before I turn it.”'],
-  routing: ['SERVICE YARD   /   WIRING ORDER',
-    'At the rear board, lift a switch to connect it. Press TEST to apply the load.\n\nKeep the mast live and the earth connected. Isolate the monitor.\n\nLast fault — return audio detected on a disconnected input. Operator missing.'],
-};
+const notes = () => ({
+  log: [t('logTitle'),
+    t('log')],
+  pressure: [t('chartTitle'),
+    t('chart')],
+  routing: [t('wireTitle'),
+    t('wire')],
+});
 
-const tapes = [
-  '02:10   /   RETURN LINE\n“Relay Seven, are you there?”   —   M. Vale',
-  '02:17   /   OUTGOING\n“Relay Seven, are you there?”   —   M. Vale',
-  '02:24   /   RETURN LINE\nYour voice. Seven minutes from now.',
+const tapes = () => [
+  t('tape0'),
+  t('tape1'),
+  t('tape2'),
 ];
 
 // Keep pointer lock while reading. Esc is always reserved for the pause menu.
@@ -32,30 +33,35 @@ export function reader(state, unlock, transmit) {
       display.textContent = state.digits.map((v, i) => i === state.cursor ? '[' + v + ']' : ' ' + v + ' ').join(' ');
     } else {
       const bars = radio.strength;
-      display.textContent = radio.mhz + ' MHz\n' + '▮'.repeat(bars) + '·'.repeat(12 - bars);
-      text.textContent = bars === 12 ? 'Carrier stable. Press E to lock.' :
-        ['Find the lower carrier. Maximize the signal.', 'Find the upper carrier. Maximize the signal.',
-          'Set transmission frequency to 87.6 MHz.'][radio.channel];
+      display.textContent = radio.mhz + t('meter') + '▮'.repeat(bars) + '·'.repeat(12 - bars);
+      text.textContent = bars === 12 ? t('stable') :
+        [t('low'), t('high'),
+          t('final')][radio.channel];
     }
   }
-  function open(id) {
+  let track = 0;
+  function open(id, refresh = false) {
     page = id;
     panel.hidden = false;
-    panel.classList.toggle('display', !notes[id]);
+    panel.classList.toggle('display', !notes()[id]);
     display.textContent = '';
-    if (notes[id]) {
+    if (notes()[id]) {
       if (id === 'log') state.readLog();
-      [title.textContent, text.textContent] = notes[id];
-      keys.textContent = 'E   CLOSE';
-      cue('paper');
+      [title.textContent, text.textContent] = notes()[id];
+      keys.textContent = t('close');
+      if (!refresh) cue('paper');
+    } else if (id === 'tape') {
+      title.textContent = t('buffer') + (track + 1);
+      text.textContent = tapes()[track];
+      keys.textContent = track < 2 ? t('next') : t('send');
     } else if (id === 'code') {
-      title.textContent = 'ARCHIVE   /   TIME LOCK';
-      text.textContent = 'Return call   ·   HH MM';
-      keys.textContent = 'A D  SELECT    W S  CHANGE    E  ENTER    Q  BACK';
+      title.textContent = t('clock');
+      text.textContent = t('return');
+      keys.textContent = t('digits');
       draw();
     } else {
-      title.textContent = 'RELAY 07   /   SCAN   0' + (radio.channel + 1) + ' OF 03';
-      keys.textContent = 'A D  TUNE      E  LOCK      Q  BACK';
+      title.textContent = t('scan') + (radio.channel + 1) + t('three');
+      keys.textContent = t('dial');
       draw();
     }
   }
@@ -63,7 +69,7 @@ export function reader(state, unlock, transmit) {
     const dx = Number(['KeyD','ArrowRight'].includes(code)) - Number(['KeyA','ArrowLeft'].includes(code));
     const dy = Number(['KeyW','ArrowUp'].includes(code)) - Number(['KeyS','ArrowDown'].includes(code));
     const enter = code === 'KeyE' && !repeat;
-    if (code === 'KeyQ' || (enter && notes[page])) return close();
+    if (code === 'KeyQ' || (enter && notes()[page])) return close();
     if (page === 'code') {
       if (dx || dy) {
         state.dial(dx, dy);
@@ -74,7 +80,7 @@ export function reader(state, unlock, transmit) {
           close();
           unlock(0);
         } else {
-          text.textContent = 'Rejected. When did Vale hear the voice?';
+          text.textContent = t('wrong');
           cue('relay');
         }
       }
@@ -84,18 +90,14 @@ export function reader(state, unlock, transmit) {
         cue('tune', radio.strength);
         draw();
       } else if (enter) {
-        const track = radio.channel;
+        track = radio.channel;
         if (!radio.lock()) {
-          text.textContent = 'Signal too weak. Tune until the meter is full.';
+          text.textContent = t('weak');
           cue('relay');
           return;
         }
-        page = 'tape';
         ready = track === 2;
-        title.textContent = 'RELAY 07   /   BUFFER   0' + (track + 1);
-        text.textContent = tapes[track];
-        display.textContent = '';
-        keys.textContent = track < 2 ? 'E   NEXT CARRIER' : 'E   SEND FINAL SIGNAL     Q   BACK';
+        open('tape');
         voice(track === 2 ? 107 : 138, track !== 1);
       }
     } else if (page === 'tape' && enter) {
@@ -105,5 +107,5 @@ export function reader(state, unlock, transmit) {
       } else open('radio');
     }
   }
-  return { open, key, get active() { return Boolean(page); } };
+  return { open, key, refresh() { if (page) open(page, true); }, get active() { return Boolean(page); } };
 }

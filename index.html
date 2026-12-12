@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,13 +9,17 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <canvas id="view" aria-label="Forest relay station"></canvas>
+    <canvas id="view" aria-label="Лесная радиостанция"></canvas>
     <div id="shade"></div>
     <div id="noise"></div>
     <div id="film" hidden><span></span></div>
     <div id="interference"></div>
     <section id="hud" hidden>
-      <div id="count"><i></i> FUSES <strong>0/3</strong></div>
+      <div id="count"><i></i> <span data-text="fuses"></span> <strong>0/3</strong></div>
+      <div id="battery"><span data-text="flash"></span> <kbd data-text="rmb"></kbd>
+        <output></output>
+      </div>
+      <div id="warning" hidden></div>
       <div id="dot"></div>
       <div id="prompt" hidden><kbd>E</kbd> <span></span></div>
       <div id="message" role="status"></div>
@@ -38,15 +42,25 @@
               stroke-width="2"
             />
           </svg>
-          87.6 MHz
+          <span data-text="frequency"></span>
         </div>
         <h1><canvas id="logo" width="960" height="670" aria-label="DEAD SIGNAL">DEAD SIGNAL</canvas></h1>
-        <p id="caption" hidden></p>
-        <button id="start" disabled>Loading</button>
+        <p id="caption" data-text="rules"></p>
+        <button id="start" disabled>Загрузка</button>
       </article>
+      <aside>
+        <select id="language" aria-label="Язык">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+        </select>
+        <button id="fullscreen"></button>
+        <label><input type="checkbox" id="auto" /> <span data-text="auto"></span></label>
+        <label><input type="checkbox" id="assist" /> <span data-text="assist"></span></label>
+        <small id="notice" role="status"></small>
+      </aside>
       <footer>
         <div id="controls">
-          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>WASD</kbd> <b data-text="move"></b></span>
           <span
             ><svg
               width="16"
@@ -59,17 +73,18 @@
               <rect x="1" y="1" width="14" height="21" rx="7" />
               <path d="M8 5v5" />
             </svg>
-            Look</span
+            <b data-text="look"></b></span
           >
-          <span><kbd>Shift</kbd> Run</span>
-          <span><kbd>Space</kbd> Jump</span>
-          <span><kbd>E</kbd> Interact</span>
+          <span><kbd data-text="rmb"></kbd> <b data-text="flash"></b></span>
+          <span><kbd>Shift</kbd> <b data-text="run"></b></span>
+          <span><kbd>Space</kbd> <b data-text="jump"></b></span>
+          <span><kbd>E</kbd> <b data-text="use"></b></span>
         </div>
-        <button id="sound" aria-label="Toggle sound" aria-pressed="true">
+        <button id="sound" aria-pressed="true">
           <svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.6">
             <path d="M2 7h4l5-4v14l-5-4H2z" />
             <path id="waves" d="M14 6q4 4 0 8m3-11q7 7 0 14" /></svg
-          ><span>Sound on</span>
+          ><span></span>
         </button>
       </footer>
     </main>

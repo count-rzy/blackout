@@ -46,7 +46,7 @@ export function quiet() {
   ctx?.suspend();
 }
 
-function play(hz, volume, duration = 0, delay = 0, filter = 0, pan = 0) {
+function play(hz, volume, duration = 0, delay = 0, filter = 0, pan = 0, attack = 0.014) {
   if (!ctx) return;
   const start = ctx.currentTime + delay;
   const src = hz ? ctx.createOscillator() : ctx.createBufferSource();
@@ -58,7 +58,7 @@ function play(hz, volume, duration = 0, delay = 0, filter = 0, pan = 0) {
   const gain = ctx.createGain();
   if (duration) {
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + 0.014);
+    gain.gain.exponentialRampToValueAtTime(volume, start + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   } else gain.gain.value = volume;
   if (filter) {
@@ -77,18 +77,24 @@ function play(hz, volume, duration = 0, delay = 0, filter = 0, pan = 0) {
   return gain;
 }
 
-export function step(inside, run) {
-  if (!ctx || ctx.currentTime - lastFoot < 0.13) return;
+export function step(surface, run, landing = false) {
+  if (!ctx || (!landing && ctx.currentTime - lastFoot < 0.2)) return;
   lastFoot = ctx.currentTime;
-  const n = Math.random(),
-    weight = run ? 1.25 : 1;
-  play(69 + n * 12, 0.16 * weight, 0.22);
-  if (inside) {
-    play(148 + n * 15, 0.068, 0.22);
-    play(0, 0.16, 0.23, 0.074, 760);
+  const n = Math.random();
+  const weight = (landing ? 1.32 : run ? 1.08 : 1) * (0.88 + n * 0.18);
+  const hard = { metal: 179, concrete: 108, wood: 86 }[surface];
+  // Rounded sole compression, then grit displaced by the toe. No pitched
+  // transient on the trails, even when running or landing.
+  play(0, 0.32 * weight, landing ? 0.48 : 0.33, 0, 390 + n * 200, 0, 0.038);
+  if (hard) {
+    play(hard * (0.94 + n * 0.1), 0.064 * weight, 0.23, 0, 0, 0, 0.025);
+    play(0, 0.17, 0.22, 0.032, surface === 'metal' ? 2050 : 1050);
   } else {
-    play(0, 0.28 * weight, 0.32, 0, 860 + n * 270);
-    play(0, 0.12 * weight, 0.24, 0.059 + n * 0.04, 2300);
+    const grit = surface === 'gravel' ? 2100 : surface === 'stone' ? 2900 : 1150;
+    play(0, 0.17 * weight, 0.29, 0.026, grit * (0.55 + n * 0.4), 0, 0.045);
+    for (let i = 0; i < (surface === 'soil' ? 2 : 4); i++)
+      play(0, 0.058 * weight, 0.08 + Math.random() * 0.1,
+        0.034 * i + Math.random() * 0.04, grit * (0.72 + Math.random() * 0.45));
   }
 }
 
@@ -141,6 +147,32 @@ export function cue(event, value) {
     play(784, 0.064, 0.51, 0.09);
   }
   switch (event) {
+    case 'flash':
+      play(0, 0.46, 0.3, 0, 4400);
+      play(910, 0.07, 0.21);
+      play(228, 0.12, 0.52, 0.03);
+      play(0, 0.18, 0.21, 0.39, 900);
+      break;
+    case 'front':
+      for (const t of [0, 0.22]) {
+        play(0, 0.51, 0.53, t, 950);
+        play(118 - t * 132, 0.19, 0.72, t);
+      }
+      break;
+    case 'rush':
+      play(0, 0.51, 1.35, 0, 2340, 0, 0.24);
+      break;
+    case 'rear':
+      for (const t of [0, 0.32, 0.64]) {
+        const side = value * (1 - t * 0.8);
+        play(1240 - t * 510, 0.074, 0.66, t, 0, side);
+        play(1261 - t * 490, 0.047, 0.53, t, 0, side);
+        play(0, 0.3, 0.57, t, 3200, side);
+      }
+      break;
+    case 'retreat':
+      for (const t of [0, 0.08, 0.23, 0.35]) play(0, 0.32, 0.44, t, 2400 - t * 4920);
+      break;
     case 'click':
       play(0, 0.22, 0.13, 0, 2100);
       play(143, 0.1, 0.16);
@@ -252,4 +284,10 @@ export function cue(event, value) {
       play(0, 0.48, 0.54, 8.17, 3000);
       break;
   }
+}
+
+export function resetAudio() {
+  ctx?.close();
+  ctx = master = noise = bed = wind = hum = undefined;
+  lastFoot = -1;
 }

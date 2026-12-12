@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { step } from './audio.js';
 
-export function player(camera, walls) {
+export function player(camera, walls, roads = []) {
   const keys = new Set();
   let yaw = 0.18,
     pitch = -0.045,
@@ -10,20 +10,13 @@ export function player(camera, walls) {
   const position = new T.Vector3(-4, 1.62, 58);
   const direction = new T.Vector3(),
     delta = new T.Vector3();
-  let lift = 0, velocity = 0, moving = false;
+  let feet = 0, velocity = 0, moving = false, grounded = true, support;
+  const radius = 0.29, height = 1.86;
   function jump() {
-    if (lift || velocity) return;
+    if (!grounded) return;
+    grounded = false;
     velocity = 4.7;
   }
-  function checkpoint() {
-    position.set(5.95, 1.62, -1.58);
-    yaw = 1.98;
-    pitch = -0.08;
-    lift = velocity = pace = stepAt = 0;
-    keys.clear();
-    move(0);
-  }
-  const radius = 0.29;
   // Index expanded wall bounds once. Both feet and sight rays use the same grid.
   const cells = new Map();
   const cell = (n) => Math.floor(n / 5);
@@ -42,14 +35,65 @@ export function player(camera, walls) {
     pitch = T.MathUtils.clamp(pitch - dy * 0.0022, -1.42, 1.42);
   }
 
-  function blocked(x, z, r, y = 0) {
-    const nearby = cells.get(cell(x) * 100 + cell(z));
-    return nearby?.some(
-      (b) => y <= (b.top ?? Infinity) && Math.abs(x - b.x) < b.w * 0.5 + r && Math.abs(z - b.z) < b.d * 0.5 + r,
-    );
+  const nearby = (x, z) => cells.get(cell(x) * 100 + cell(z));
+  function overlaps(b, x, z, r) {
+    return Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
+  }
+  function blocked(x, z, r, low, high = low) {
+    return nearby(x, z)?.some(b => low < (b.top ?? Infinity) &&
+      high >= (b.bottom ?? 0) && overlaps(b, x, z, r));
   }
 
-  function move(dt) {
+  // Same spatial index for sight, flash hits and the Listener's swept corridor.
+  function clear(a, b, width = 0) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.05);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, width,
+        a.y + (b.y - a.y) * t)) return false;
+    }
+    return true;
+  }
+
+  function surface() {
+    const { x, z } = position;
+    if (support) return support.surface || 'stone';
+    if (Math.abs(x) < 8 && z > -6 && z < 5) return 'concrete';
+    if (Math.abs(x + 44) < 6 && z > -29 && z < -21) return 'metal';
+    if (x > 54 && x < 64 && z > 18 && z < 32) return 'stone';
+    return roads.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 4) ? 'gravel' : 'soil';
+  }
+
+  function vertical(dt) {
+    const { x, z } = position;
+    let floor = 0, ceiling = Infinity;
+    support = null;
+    for (const b of nearby(x, z) || []) {
+      if (!overlaps(b, x, z, radius)) continue;
+      if (b.top <= feet && b.top > floor) {
+        floor = b.top;
+        support = b;
+      }
+      if (b.bottom >= feet + height) ceiling = Math.min(ceiling, b.bottom - height);
+    }
+    feet += velocity * dt - 9 * dt * dt;
+    velocity -= 18 * dt;
+    if (feet >= ceiling) {
+      feet = ceiling;
+      velocity = 0;
+    }
+    if (feet <= floor) {
+      if (!grounded && velocity < -1.3) {
+        step(surface(), false, true);
+        stepAt = pace + 0.62;
+      }
+      feet = floor;
+      velocity = 0;
+      grounded = true;
+    } else grounded = false;
+  }
+
+  function move(dt, attack) {
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
     const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -57,27 +101,28 @@ export function player(camera, walls) {
     const dx = (right * Math.cos(yaw) - forward * Math.sin(yaw)) * stride;
     const dz = (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * stride;
     const { x, z } = position;
-    // Resolve axes independently to slide along walls and door frames.
-    if (Math.abs(x + dx) < 72 && !blocked(x + dx, z, radius)) position.x += dx;
-    if (z + dz < 70 && z + dz > -41 && !blocked(position.x, z + dz, radius)) position.z += dz;
-    // The 0.61 m arc keeps a 1.86 m body below the lowest lintel (2.72 m).
-    // Keep the footprint solid in flight, even over low equipment.
+    // Substeps bound travel at low frame rates, including the edge of a jump.
+    const n = Math.max(1, Math.ceil(dt * 90));
+    for (let i = 0; i < n; i++) {
+      const nx = position.x + dx / n, nz = position.z + dz / n;
+      if (Math.abs(nx) < 72 && !blocked(nx, position.z, radius, feet, feet + height - 1e-6)) position.x = nx;
+      if (nz < 70 && nz > -41 && !blocked(position.x, nz, radius, feet, feet + height - 1e-6)) position.z = nz;
+      if (attack?.phase === 'tell' &&
+          Math.hypot(position.x - attack.point.x, position.z - attack.point.z) < 2.2) {
+        position.x = x;
+        position.z = z;
+      }
+      vertical(dt / n);
+    }
     const travel = Math.hypot(position.x - x, position.z - z);
     moving = travel > 0.0001;
-    if (velocity || lift) {
-      lift += velocity * dt - 9 * dt * dt;
-      velocity -= 18 * dt;
-      if (lift <= 0) {
-        velocity = lift = 0;
-        stepAt = -1;
-      }
-    } else pace += travel;
+    if (grounded) pace += travel;
     if (pace > stepAt) {
-      stepAt = pace + (run ? 0.95 : 0.78);
-      step(Math.abs(position.x) < 8 && position.z > -6 && position.z < 5, run);
+      stepAt = pace + (run ? 1.32 : 0.87) + Math.random() * 0.09;
+      step(surface(), run);
     }
     camera.position.copy(position);
-    camera.position.y += lift + Math.sin(pace * 8) * 0.027;
+    camera.position.y += feet + Math.sin(pace * 8) * 0.027;
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   }
 
@@ -94,7 +139,9 @@ export function player(camera, walls) {
     }
     return score;
   }
-  return { move, look, keys, aim, jump, checkpoint,
-    get still() { return !moving && !lift && !velocity; }
+  return { move, look, keys, aim, jump, clear,
+    get grounded() { return grounded; },
+    get feet() { return feet; },
+    get still() { return !moving && grounded; }
   };
 }

@@ -65,7 +65,8 @@ function shadeGround(planes, walls) {
     c.fillRect(0, 0, 1024, 1024);
     c.translate(512, 512);
     c.scale(6, 6);
-    for (const { x, z, w, d } of walls) {
+    for (const { x, z, w, d, bottom } of walls) {
+      if (bottom > 0) continue;
       const size = Math.min(1.1, Math.max(w, d) * 0.25 + 0.4);
       for (let i = 1; i <= 6; i++) {
         const r = (size * i) / 6;
@@ -238,5 +239,6 @@ export function forest(g) {
       tree(73, i, 13 + detail() * 10);
     }
   }
+  g.roads = routes;
   return () => shadeGround(planes, walls);
 }

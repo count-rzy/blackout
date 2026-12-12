@@ -1,3 +1,5 @@
+import { t } from './locale.js';
+
 // One timed sweep, always starting at the same panel. No AI or damage state.
 export function encounter() {
   let phase = 'idle', remaining = 0, still = 0;
@@ -21,12 +23,12 @@ export function encounter() {
       else if (remaining <= 0) phase = 'clear';
     }
     if (phase === 'seek') {
-      if (hidden) return 'Stop moving. Let it pass.';
-      return 'The Listener is coming.   ' + Math.max(0, Math.ceil(remaining)) +
-        ' s\nGet behind the radio desk. Stand still in the blue zone.';
+      if (hidden) return t('stop');
+      return t('seek') + Math.max(0, Math.ceil(remaining)) +
+        t('desk');
     }
-    if (phase === 'pass') return 'Stay still. Look back at the doorway.';
-    if (phase === 'caught') return 'It heard you.\nPress E to retry from the power panel.';
+    if (phase === 'pass') return t('pass');
+    if (phase === 'caught') return t('caught');
     return '';
   }
   return {
