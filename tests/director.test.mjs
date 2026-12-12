@@ -211,7 +211,7 @@ for (const failure of ['off-centre','wall','above','late turn']) {
       face(view,d.active.point);
       view.clear = () => false;
     }
-    if (failure === 'above') face(view,d.active.point,0,2.45);
+    if (failure === 'above') face(view,d.active.point,0,20); // Must remain off-body as the Listener closes in.
     advance(2.9);
     state.suspended = true;
     advance(20);

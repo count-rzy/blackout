@@ -145,7 +145,6 @@ export function director(sound = () => {}, random = Math.random, difficulty = no
       // Only credit the part of this frame before the deadline.
       a.seen = seen ? a.seen + Math.min(dt, a.wait - a.age + dt) : 0;
       if (a.seen + 1e-9 >= difficulty.dwell) repel();
-      else if (precise && distance(eye, a.point) < 0.78 && clear(eye, a.point)) death = 'rear';
       else if (!precise && !clear(eye, a.point)) a.age -= dt;
       else if (a.age + 1e-9 >= a.wait) death = 'rear';
     } else {
