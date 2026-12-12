@@ -1,5 +1,15 @@
 # DEAD SIGNAL
 
+<div align="center">
+
+[![СКАЧАТЬ DEAD SIGNAL](https://img.shields.io/badge/%D0%A1%D0%9A%D0%90%D0%A7%D0%90%D0%A2%D0%AC-DEAD%20SIGNAL-c23b36?style=for-the-badge&logo=github&logoColor=white)](https://github.com/count-rzy/blackout/archive/refs/heads/main.zip)
+
+**Windows 11:** Download ZIP / Скачайте ZIP → распакуйте архив → запустите `START_DEAD_SIGNAL.cmd`.
+
+Требуется установленный **[Node.js 24](https://nodejs.org/en/download)**. Это ZIP-архив игры, не установщик.
+
+</div>
+
 Relay 07 has gone silent. Follow the gravel road through the forest, recover three fuses and get one last transmission out on **87.6 MHz**.
 
 A small first-person horror game for desktop browsers, built with HTML, CSS, vanilla JavaScript and Three.js. The world, low-resolution textures, night sky and sound are generated locally. **HORROR-04 · No Second Chances** adds a choice of difficulty and new puzzle conditions on every run. Five flashes. One life. Audio uses local synthesis, with no microphone access.
