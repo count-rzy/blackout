@@ -6,10 +6,6 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/android-mobile.yml'
-  pull_request:
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/android-mobile.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,21 +13,22 @@ permissions:
 
 jobs:
   android-debug:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages with the runner SDK manager
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"'
       - name: Install Android adapter dependencies
         working-directory: mobile
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Prepare isolated Android game assets
         working-directory: mobile
         run: |
@@ -48,9 +45,29 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-      - name: Upload unsigned release-independent debug APK
-        uses: actions/upload-artifact@v4
+      - name: Verify debug signature and bundled offline files
+        working-directory: mobile
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DEAD-SIGNAL-debug.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose DEAD-SIGNAL-debug.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile('DEAD-SIGNAL-debug.apk') as apk:
+              for path in Path('www').rglob('*'):
+                  if path.is_file() and apk.read('assets/public/' + str(path.relative_to('www'))) != path.read_bytes():
+                      raise ValueError(path)
+          PY
+          zip -j DEAD-SIGNAL-debug.zip DEAD-SIGNAL-debug.apk
+          unzip -t DEAD-SIGNAL-debug.zip
+          sha256sum DEAD-SIGNAL-debug.*
+      - uses: actions/upload-artifact@v4
         with:
-          name: DEAD-SIGNAL-Android-MOBILE-01-debug
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: DEAD-SIGNAL-debug-APK
+          path: mobile/DEAD-SIGNAL-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DEAD-SIGNAL-debug-ZIP
+          path: mobile/DEAD-SIGNAL-debug.zip
           if-no-files-found: error
