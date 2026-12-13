@@ -81,20 +81,24 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
     if (figure.visible) {
       const age = attack ? attack.age : reply ? tx - 7.75 : elapsed;
       const recoil = attack?.phase === 'recoil' ? smooth(age, 0, 0.89) : 0;
-      const rush = attack?.phase === 'rush' ? smooth(age - attack.wait, 0, attack.wait < 1 ? 0.16 : 0.44) : 0;
+      const windup = attack?.kind === 'rear' ? 0.2 : attack?.wait < 1 ? 0.16 : 0.44;
+      const rush = attack?.phase === 'rush' ? smooth(age - attack.wait, 0, windup) : 0;
+      const gait = attack ? Math.min(1, attack.speed * 0.44) : 0;
+      const step = attack ? attack.stride * 3.55 : 0;
       const tilt = attack ? (attack.index % 3 - 1) * 0.57 : -0.53;
       const lean = smooth(age, 0.44, 1.42);
       const source = attack?.point || (reply ? { x: 0, z: 5.54 } : origin);
       figure.position.set(source.x, 0, source.z);
+      figure.rotation.order = 'YXZ';
       figure.rotation.y = Math.atan2(position.x - source.x, position.z - source.z);
-      figure.translateZ(-recoil * 2.1 - (!attack && !reply ? leaving * 1.5 : 0));
+      if (!attack && !reply) figure.translateZ(-leaving * 1.5);
       figure.rotation.x = rush * 0.24 - recoil * 0.47;
       figure.rotation.z = tilt * 0.14 * lean;
-      figure.position.y = rush * (0.07 * Math.sin(age * 20)) + recoil * 0.18;
+      figure.position.y = (attack ? source.y - 1.52 : 0) + gait * 0.045 * Math.sin(step * 2) + recoil * 0.18;
       head.rotation.set(-rush * 0.45, lean * 0.42, tilt * lean + recoil * 0.89);
       head.position.x = 0.05 - lean * tilt * 0.18;
       for (const { arm, leg, side } of limbs) {
-        const swing = side * rush * Math.sin(age * 16);
+        const swing = side * gait * Math.sin(step);
         leg.rotation.x = swing * 0.78;
         leg.position.z = -swing * 0.34;
         arm.rotation.x = -rush * 1.3 - swing * 0.39 + recoil * 0.84;
@@ -126,7 +130,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
         ambience(time, inside, online, count, attack || origin || hunt.active || tx > 4.5);
         nextMix = time + 0.22;
       }
-      if (inside && count > 0 && !online && age > 7 && time > nextRadio) {
+      if (!attack && inside && count > 0 && !online && age > 7 && time > nextRadio) {
         cue('relay');
         nextRadio = time + 37;
       }
@@ -148,7 +152,7 @@ export function events(camera, figure, fuses, scene, flashlight, tower, building
       const beat = (1 + Math.cos(time * 2.1)) * 0.5;
       fuse.halo.material.opacity = 0.39 + 0.51 * beat;
       fuse.pool.intensity = 0.45 + 1.18 * beat;
-      if (playing && range < 6 && time > nextPing && age > 3) {
+      if (playing && !attack && range < 6 && time > nextPing && age > 3) {
         offset.subVectors(fuse.point, position).normalize();
         const pan = offset.z * direction.x - offset.x * direction.z;
         locate(pan, 1 - range * 0.11);

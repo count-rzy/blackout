@@ -40,6 +40,10 @@ export function ambience(time, indoors, powered, count, silent) {
   hum.gain.setTargetAtTime(indoors && powered ? 0.088 : 0.007 * count, ctx.currentTime, 0.25);
 }
 
+export function audioSuspended() {
+  return enabled && (ctx?.state === 'suspended' || ctx?.state === 'interrupted');
+}
+
 export function quiet() {
   ctx?.suspend();
 }
@@ -64,7 +68,7 @@ function play(hz, volume, duration = 0, delay = 0, filter = 0, pan = 0, attack =
     low.frequency.value = filter;
     src.connect(low).connect(gain);
   } else src.connect(gain);
-  if (pan) {
+  if (pan && ctx.createStereoPanner) {
     const stereo = ctx.createStereoPanner();
     stereo.pan.value = pan;
     gain.connect(stereo).connect(master);
@@ -153,8 +157,11 @@ export function cue(event, value) {
       break;
     case 'front':
       for (const t of [0, 0.22]) {
-        play(0, 0.51, 0.53, t, 950);
-        play(118 - t * 132, 0.19, 0.72, t);
+        // Keep a quiet harmonic of each thump on small speakers.
+        const low = 118 - t * 132;
+        play(0, 0.4, 0.53, t, 950, value);
+        play(low, 0.17, 0.72, t, 0, value);
+        play(low * 3, 0.075, 0.42, t, 0, value);
       }
       break;
     case 'rush':

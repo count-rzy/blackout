@@ -1,4 +1,4 @@
-import { director } from './director.js';
+import { director, outdoors } from './director.js';
 import { display } from './display.js';
 import { t } from './locale.js';
 import { nextConfig } from './generator.js';
@@ -16,7 +16,7 @@ import { puzzles } from './puzzles.js';
 import { reader } from './reader.js';
 import { encounter } from './listener.js';
 import { player } from './player.js';
-import { cue, startAudio, quiet } from './audio.js';
+import { cue, startAudio, quiet, audioSuspended } from './audio.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#view'),
@@ -59,6 +59,7 @@ function boot() {
   function sight() {
     camera.getWorldDirection(view.dir);
     view.clear = walker.clear;
+    view.feet = walker.feet;
     view.aspect = camera.aspect;
     return view;
   }
@@ -367,13 +368,10 @@ function boot() {
   });
 
   function threats(dt, suspended) {
-    const { x, z } = camera.position;
-    const outdoors = !(Math.abs(x) < 8.6 && z < 6.7 && z > -6.6) &&
-      !(Math.abs(x + 44) < 6.5 && z < -20 && z > -30) &&
-      !(x > 53 && x < 65 && z > 18 && z < 32);
     attacks.tick(dt, sight(), {
       suspended, count, read: state.read, solved: state.solved.filter(Boolean).length,
-      outdoors: outdoors && !updateEvents.watching() && walker.grounded && !hunt.active && time - eventTime > 3.6,
+      outdoors: outdoors(camera.position) && walker.feet === 0 && !updateEvents.watching() && walker.grounded && !hunt.active &&
+        time - eventTime > 3.6 && time - faultTime > 1.55,
       clear: hunt.phase === 'clear',
     });
     const a = attacks.active;
@@ -397,7 +395,8 @@ function boot() {
     if (mode === 'paused' || ui.waiting) return;
     time += dt;
     if (mode === 'play') {
-      const suspended = panel.active || !screen.ready;
+      // A WebView may restore focus before its audio clock starts again.
+      const suspended = panel.active || !screen.ready || audioSuspended();
       if (!panel.active) walker.move(Math.min(dt, 0.075), attacks.active);
       threats(dt, suspended);
       if (hunt.active && !suspended) sweep(dt);

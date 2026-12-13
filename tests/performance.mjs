@@ -41,5 +41,7 @@ await session(async page => {
   });
   console.log(result);
   if (!result.fired || result.mode !== 'play') throw Error('Incomplete approach');
-}, source => source.replace('  frame(previous);',
+}, source => source
+  .replace('director(cue, Math.random, difficulty)', 'director(cue, () => 0.2, difficulty)')
+  .replace('  frame(previous);',
   '  window.readFrame = () => ({ age: attacks.active?.age, mode }); frame(previous);'));
