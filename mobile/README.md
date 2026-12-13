@@ -1,22 +1,27 @@
-# DEAD SIGNAL — Android MOBILE-01 (experimental)
+# DEAD SIGNAL for Android · MOBILE-01
 
-This is a **separate Android-only distribution** of DEAD SIGNAL. **The live website, desktop JavaScript, and Windows ZIP are not modified.** Only files beneath `mobile/` and the Android CI workflow are added in this branch.
+This test build bundles the game and Three.js in a Capacitor WebView. It needs no game server after installation. Staging writes to `mobile/www/`. The generated Android project and test hooks stay out of the desktop game and Windows archive.
 
-## What is implemented
+## Install the debug build
 
-- Offline Capacitor Android WebView shell, copying the desktop release to `mobile/www` at build time.
-- Android activity locked to **landscape**, immersive system bars, no address bar.
-- Left virtual joystick (sprint at outer radius), right drag for camera, FLASH / E / JUMP / pause buttons.
-- A / D / W / S, E, Q touch controls while the notes, archive lock or radio tuner are open.
-- Touch input adapters patched **only into the generated mobile copy**. The web source stays byte-for-byte unchanged.
+Open the **Android · MOBILE-01 debug APK** Actions run for the desired commit. Download **DEAD-SIGNAL-debug-APK** and extract the Actions archive to get `DEAD-SIGNAL-debug.apk`. The **DEAD-SIGNAL-debug-ZIP** artifact contains a separate portable ZIP of the same APK. These are debug builds signed with a temporary runner key. A previous build signed with another key may prevent an in-place upgrade. Uninstalling an old build clears its local data.
 
-## Build a debug APK
+Use a current Android System WebView with WebGL support. Install via the Android package installer or run `adb install DEAD-SIGNAL-debug.apk` on a test device. Android API 24 is the manifest minimum, not a guarantee of GPU or WebView compatibility.
 
-Requires Node.js 24, a compatible Android SDK / Android Studio, and JDK 21. From the repo root:
+## Touch controls
+
+- Move the left stick slightly to walk and push toward its rim to sprint. Drag on the right to look. Swipe quickly to turn and use small drags for fine aim.
+- Tap **E** to interact with the selected object, including valves, switches and the circuit test. Jump and flash have separate buttons. Each flash costs one of five charges.
+- Scroll long notes vertically. Use ◀ ▶ to select a digit or tune the radio, ▲ ▼ to change a digit, **E** to confirm or continue and **Q** to close.
+- Use **Ⅱ** to pause. Returning from the background requires an explicit resume. Hardcore requires the original audio confirmation on every new run.
+
+## Rebuild from a clean checkout
+
+Use Node 24, JDK 21, Android SDK platform 36 and build tools 36.0.0. Set ANDROID_HOME and JAVA_HOME. The lockfile pins Capacitor CLI, Core and Android to 8.7.1. The CLI template supplies Gradle 8.14.3 and Android Gradle Plugin 8.13.0. The build requires network access.
 
 ```sh
 cd mobile
-npm install
+npm ci
 npm run stage
 npm run check
 npx cap add android
@@ -26,26 +31,10 @@ cd android
 ./gradlew assembleDebug
 ```
 
-On Windows, use `gradlew.bat assembleDebug`. The APK is generated at `mobile/android/app/build/outputs/apk/debug/app-debug.apk`. **Debug APKs are test builds**, not signed release distributions.
+On Windows use `gradlew.bat assembleDebug`. Skip the add command when the generated project already exists for the same Capacitor version. The output is `mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
 
-Alternatively, open GitHub Actions **Android · MOBILE-01 debug APK** on this branch, trigger it or inspect the push run, then download its APK build artifact.
+## QA boundaries
 
-The Android native project and `www/` are intentionally generated and ignored by Git. The build requires network access to install Capacitor and Android Gradle dependencies, **but the resulting app runs offline**.
-
-## Device test checklist
-
-1. Launch in landscape, confirm immersive fullscreen and safe areas.
-2. On the menu, select Normal or Hardcore; verify sound warning in Hardcore.
-3. Use left thumb to walk/sprint and right thumb to look around simultaneously.
-4. Use separate E / FLASH / JUMP buttons while moving, without accidental double flashes.
-5. Complete each of the three puzzles on the touch keypad and collect all fuses.
-6. Survive five frontal flashes, three rear attacks, and the radio-room hiding encounter.
-7. Tune all three radio frequencies and finish the ending. Test pause/background/resume and restart.
-8. Test FPS and touch latency on a **real Android device**. The desktop browser test suite is not proof of mobile playability.
-
-## Important limitations
-
-- This branch is an initial playable input/build implementation, **not a verified release APK**. It still needs physical-device QA.
-- Touch-look sensitivity and joystick radius are initial values.
-- Current Hardcore timings were designed for mouse/keyboard and may need **mobile-only difficulty tuning** after playtests. Do not make the web game easier.
-- Do not publish a signed APK to Releases until the installation, playthrough, license, signing and device checks pass.
+- For the touch test, install the repository root test dependencies with `npm ci --ignore-scripts` and have Chrome installed. After staging, run `node scripts/touch-test.mjs` from `mobile/`. Headless Chrome uses real touch events, manual frame stepping and fixtures for aiming, death and finale prerequisites. The test code runs only in intercepted responses.
+- CI checks the APK signature and compares every staged file with its packaged bytes before uploading both artifacts. The emulator job installs the artifact on a disposable API 35 image with Wi-Fi and mobile data disabled. Its scripts change emulator connectivity and must stay on the disposable runner.
+- On hardware, check cutouts, system gestures, landscape immersion, latency, heat, audio cues, interruptions, and full Normal and Hardcore runs. Verify five frontal responses, three rear encounters, the hiding sequence, three fuses and the final transmission. Record Android and WebView versions. No production signing or publication is configured.

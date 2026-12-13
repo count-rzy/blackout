@@ -6,10 +6,12 @@ const android = join(mobile, 'android');
 const manifestPath = join(android, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!existsSync(manifestPath)) throw new Error('Generate Android first: npx cap add android');
 const manifest = readFileSync(manifestPath, 'utf8');
-const updated = manifest.replace(/\s+android:screenOrientation="landscape"/g, '').replace(/(<activity\b[^>]*android:name="\.MainActivity")/,
-  '$1 android:screenOrientation="landscape"');
-if (!updated.includes('android:screenOrientation="landscape"'))
-  throw new Error('MainActivity manifest entry changed; apply landscape orientation manually');
+const entry = /<activity\b[^>]*android:name="\.MainActivity"[^>]*>/g;
+if (manifest.match(entry)?.length !== 1) throw new Error('Expected one MainActivity');
+const updated = manifest.replace(entry, tag => {
+  const clean = tag.replace(/\s+android:screenOrientation="[^"]*"/g, '');
+  return clean.replace('android:name=".MainActivity"', '$& android:screenOrientation="landscape"');
+});
 writeFileSync(manifestPath, updated);
 const dst = join(android, 'app', 'src', 'main', 'java', 'com', 'count', 'rzy', 'deadsignal');
 mkdirSync(dst, { recursive: true });

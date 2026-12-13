@@ -124,6 +124,14 @@ try {
   await check('#ds-puzzle');
   assert(await page.evaluate(() => document.querySelector('#reader div').getBoundingClientRect().bottom <
     document.querySelector('#ds-puzzle').getBoundingClientRect().top));
+  // Long Russian notes must scroll independently of the touch keypad.
+  await touch('touchStart', { id: 1, x: 250, y: 193 });
+  for (let y = 178; y > 42; y -= 15) await touch('touchMove', { id: 1, x: 250, y });
+  await touch('touchEnd');
+  await page.waitForFunction(() => {
+    const note = document.querySelector('#reader div');
+    return note.scrollHeight <= note.clientHeight || note.scrollTop > 0;
+  });
   await key('Q');
   await use('case0');
   for (const digit of config.code) {

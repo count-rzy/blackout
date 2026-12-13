@@ -71,12 +71,12 @@ jobs:
           zip -j DEAD-SIGNAL-debug.zip DEAD-SIGNAL-debug.apk
           unzip -t DEAD-SIGNAL-debug.zip
           sha256sum DEAD-SIGNAL-debug.*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: DEAD-SIGNAL-debug-APK
           path: mobile/DEAD-SIGNAL-debug.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: DEAD-SIGNAL-debug-ZIP
           path: mobile/DEAD-SIGNAL-debug.zip
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           name: DEAD-SIGNAL-debug-APK
           path: mobile
@@ -102,9 +102,23 @@ jobs:
           sudo chown "$USER" /dev/kvm
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "emulator" "$image" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n mobile01 -k "$image" -d pixel_5
-          emulator -avd mobile01 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          if ! test -f "$ANDROID_AVD_HOME/mobile01.ini"; then
+            ini=$(find "$HOME" "$RUNNER_TEMP" -name mobile01.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds | grep -x mobile01
+          emulator -avd mobile01 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
           trap 'tail -30 "$RUNNER_TEMP/emulator.log"; adb emu kill || true' EXIT
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          for attempt in {1..100}; do
+            kill -0 "$emulator_pid"
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           bash scripts/emulator.sh

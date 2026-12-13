@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const out = resolve('www');
-for (const p of ['index.html', 'style.css', 'src/main.js', 'src/display.js',
+for (const p of ['index.html', 'LICENSE', 'NOTICE', 'vendor/LICENSE', 'style.css', 'src/main.js', 'src/display.js',
   'src/locale.js', 'vendor/three.module.min.js', 'mobile-controls.css', 'mobile-controls.js'])
   if (!existsSync(resolve(out, p))) throw new Error('Missing Android asset: ' + p);
 const html = readFileSync(resolve(out, 'index.html'), 'utf8');

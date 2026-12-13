@@ -131,6 +131,7 @@ function refresh() {
   rotate.hidden = innerWidth > innerHeight;
   if (!rotate.hidden && menu.hidden) document.dispatchEvent(new Event('dead-signal:pause'));
   ui.hidden = !menu.hidden || !rotate.hidden;
+  if (!reader.hidden && $('#ds-puzzle').hidden) reader.querySelector('div').scrollTop = 0;
   const blocked = !reader.hidden || !film.hidden || ui.hidden;
   $('#ds-puzzle').hidden = reader.hidden;
   $('#ds-actions').hidden = pad.hidden = look.hidden = blocked;
@@ -144,6 +145,9 @@ function localize() {
   }
   const ru = language === 'ru';
   $('#ds-pause').setAttribute('aria-label', ru ? 'Пауза' : 'Pause');
+  const labels = ru ? ['Влево', 'Вправо', 'Вверх', 'Вниз', 'Назад', 'Ввод'] :
+    ['Left', 'Right', 'Up', 'Down', 'Back', 'Confirm'];
+  ui.querySelectorAll('#ds-puzzle button').forEach((button, i) => button.setAttribute('aria-label', labels[i]));
   pad.setAttribute('aria-label', t('move'));
   look.setAttribute('aria-label', t('look'));
   document.querySelector('#controls').textContent = ru
