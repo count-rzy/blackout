@@ -26,7 +26,7 @@ const instrument = source => source
     yaw:camera.rotation.y, pitch:camera.rotation.x,
     mode, count, powered, cause, time, level:difficulty.id, config:state?.config,
     gauges:kit.gauges.filter(g => g.visible).length, charges:attacks.charges, done:attacks.completed,
-    attack:attacks.active, phase:hunt.phase, solved:state?.solved, panel:panel?.active,
+    attack:attacks.active, model:[figure.visible, figure.position.x, figure.position.z], phase:hunt.phase, solved:state?.solved, panel:panel?.active,
     target:!target ? null : target.id || (target === building ? 'power' : target === tower ? 'tower' : 'fuse'),
   });
   window.qa = (${drive.toString()})(snapshot, () => frame(previous + 50));
@@ -153,6 +153,7 @@ await session(async page => {
   assert.equal((await read()).attack.kind,'front');
   assert.ok(await page.isVisible('#warning'));
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForFunction(async () => (await import('/src/audio.js')).audioSuspended());
   const paused = await read();
   assert.equal(paused.mode,'paused');
   await run(['tick',150]);
@@ -168,6 +169,7 @@ await session(async page => {
   await page.evaluate(() => window.denyLock = false);
   await start();
   assert.equal(await page.evaluate(() => !!document.pointerLockElement),true);
+  await page.waitForFunction(async () => (await import('/src/audio.js')).audioReady());
   await run(['tick',110]);
   assert.equal((await read()).cause,'front');
   assert.equal(await page.evaluate(() => !!document.pointerLockElement),false);
@@ -203,7 +205,20 @@ await session(async page => {
   await run(['walk',[...approach,...pump],'rear']);
   assert.ok(!await page.isVisible('#warning'));
   await run(['tick',60]);
-  assert.equal((await read()).cause,'rear');
+  const lunging = await read();
+  assert.equal(lunging.mode,'play');
+  assert.equal(lunging.attack.phase,'rush');
+  assert.deepEqual(lunging.model,[true,lunging.attack.point.x,lunging.attack.point.z]);
+  const range = p => Math.hypot(p.x - p.attack.point.x, p.z - p.attack.point.z);
+  assert.ok(range(lunging) > 1);
+  await run(['tick',3],['draw']);
+  const closing = await read();
+  assert.ok(range(closing) < range(lunging));
+  assert.deepEqual(closing.model,[true,closing.attack.point.x,closing.attack.point.z]);
+  await run(['tick',9]);
+  const caught = await read();
+  assert.equal(caught.cause,'rear');
+  assert.ok(caught.attack.contactTime > 0);
   console.log('PASS both death paths and difficulty locks, settings, audio gate, fullscreen, pause and restart');
   if (!full) return;
   await click('ru');

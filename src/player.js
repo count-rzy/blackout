@@ -46,12 +46,13 @@ export function player(camera, walls, roads = []) {
   }
 
   // Same spatial index for sight, flash hits and the Listener's swept corridor.
-  function clear(a, b, width = 0) {
-    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.05);
+  function clear(a, b, width = 0, height = 0) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.05));
     for (let i = 1; i <= n; i++) {
       const t = i / n;
+      const y = a.y + (b.y - a.y) * t;
       if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, width,
-        a.y + (b.y - a.y) * t)) return false;
+        y, y + height)) return false;
     }
     return true;
   }
@@ -120,7 +121,8 @@ export function player(camera, walls, roads = []) {
       if (Math.abs(nx) < 72 && !blocked(nx, position.z, radius, feet, feet + height - 1e-6)) position.x = nx;
       if (nz < 70 && nz > -41 && !blocked(position.x, nz, radius, feet, feet + height - 1e-6)) position.z = nz;
       if (attack?.phase === 'tell' &&
-          Math.hypot(position.x - attack.point.x, position.z - attack.point.z) < 2.2) {
+          Math.hypot(position.x - attack.point.x, position.z - attack.point.z) <
+            Math.min(2.2, Math.hypot(x - attack.point.x, z - attack.point.z))) {
         position.x = x;
         position.z = z;
       }
