@@ -54,6 +54,15 @@ try {
   const cells = 'document.querySelector("#battery output").textContent';
   if (process.argv[2] === 'start') {
     assert.equal(await evaluate(cells), '▮▮▮▮▮');
+    await wait('document.querySelector("#ds-sensitivity").value === "2"');
+    const [x,y] = await evaluate('[innerWidth * .21, innerHeight * .66]');
+    const touch = (type, touchPoints) => send('Input.dispatchTouchEvent', { type, touchPoints });
+    await touch('touchStart', [{x,y}]);
+    await touch('touchMove', [{x,y:y-64}]);
+    await wait('!document.querySelector("#ds-ring").hidden');
+    await delay(350);
+    await touch('touchEnd', []);
+    await wait('document.querySelector("#ds-ring").hidden');
     await tap('#ds-flash');
   }
   await wait(cells + ' === "▮▮▮▮▯"');

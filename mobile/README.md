@@ -1,18 +1,18 @@
-# DEAD SIGNAL for Android · MOBILE-01
+# DEAD SIGNAL for Android · MOBILE-02
 
 This test build bundles the game and Three.js in a Capacitor WebView. It needs no game server after installation. Staging writes to `mobile/www/`. The generated Android project and test hooks stay out of the desktop game and Windows archive.
 
 ## Install the debug build
 
-Open the **Android · MOBILE-01 debug APK** Actions run for the desired commit. Download **DEAD-SIGNAL-debug-APK** and extract the Actions archive to get `DEAD-SIGNAL-debug.apk`. The **DEAD-SIGNAL-debug-ZIP** artifact contains a separate portable ZIP of the same APK. These are debug builds signed with a temporary runner key. A previous build signed with another key may prevent an in-place upgrade. Uninstalling an old build clears its local data.
+Open the **Android · MOBILE-02 debug APK** Actions run for the desired commit. Download **DEAD-SIGNAL-debug-APK** and extract the Actions archive to get `DEAD-SIGNAL-debug.apk`. The **DEAD-SIGNAL-debug-ZIP** artifact contains a separate portable ZIP of the same APK. These are debug builds signed with a temporary runner key. A previous build signed with another key may prevent an in-place upgrade. Uninstalling an old build clears its local data.
 
 Use a current Android System WebView with WebGL support. Install via the Android package installer or run `adb install DEAD-SIGNAL-debug.apk` on a test device. Android API 24 is the manifest minimum, not a guarantee of GPU or WebView compatibility.
 
 ## Touch controls
 
-- Move the left stick slightly to walk and push toward its rim to sprint. Drag on the right to look. Swipe quickly to turn and use small drags for fine aim.
-- Tap **E** to interact with the selected object, including valves, switches and the circuit test. Jump and flash have separate buttons. Each flash costs one of five charges.
-- Scroll long notes vertically. Use ◀ ▶ to select a digit or tune the radio, ▲ ▼ to change a digit, **E** to confirm or continue and **Q** to close.
+- Touch anywhere in the left 43% and drag to walk. Push to the rim to sprint. Drag on the right to aim. Settings saves sensitivity (0.5×–4×). At the default 2× a horizontal swipe across 30% of the screen turns 180°.
+- Tap the hand to interact with the selected object, including valves, switches and the circuit test. Tap the round red flashlight once for a flash. Holding it does not repeat. Each flash costs one of five charges.
+- Scroll long notes vertically. Use ◀ ▶ to select a digit or tune the radio, ▲ ▼ to change a digit, ✓ to confirm or continue and ↩ to close.
 - Use **Ⅱ** to pause. Returning from the background requires an explicit resume. Hardcore requires the original audio confirmation on every new run.
 
 ## Rebuild from a clean checkout

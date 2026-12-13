@@ -13,4 +13,9 @@ for (const key of ['KeyW', 'KeyE', 'KeyQ', 'Space', 'Escape'])
   if (!controls.includes(key)) throw new Error('Missing touch binding: ' + key);
 if (!code.includes("dead-signal:look") || !code.includes("dead-signal:flash"))
   throw new Error('Android event handlers missing');
-console.log('MOBILE-01 staging smoke checks passed.');
+for (const name of ['director', 'difficulty', 'events', 'player', 'audio', 'listener']) {
+  const file = 'src/' + name + '.js';
+  if (!readFileSync(resolve(out, file)).equals(readFileSync(resolve('..', file))))
+    throw Error('Android must use the shared gameplay module: ' + file);
+}
+console.log('MOBILE-02 staging smoke checks passed.');

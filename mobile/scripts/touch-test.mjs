@@ -47,7 +47,10 @@ try {
   await page.goto('https://localhost/');
   await page.waitForSelector('#start:enabled');
   const snapshot = () => page.evaluate(() => qa.snapshot());
-  const tap = selector => page.locator(selector).tap();
+  const tap = async selector => {
+    await page.locator(selector).tap();
+    if (selector === '#start') await page.waitForSelector('#menu[hidden], #broadcast:not([hidden])', {state:'attached'});
+  };
   const check = async selector => {
     const rect = await page.locator(selector).boundingBox();
     assert(rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= 569 &&
@@ -58,49 +61,136 @@ try {
     return { id, x: r.x + r.width / 2, y: r.y + r.height / 2 };
   };
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const touch = async (type, ...touchPoints) => {
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    // Chrome can coalesce touch moves until the next animation frame.
+    if (type === 'touchMove') await page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
   await page.evaluate(() => document.documentElement.style.setProperty('--safe-area-inset-left', '28px'));
-  await tap('#en');
-  await check('#start');
-  await tap('#options');
-  assert.match(await page.innerText('#controls'), /sprint/);
-  await tap('#options');
-  await tap('#ru');
-  await check('#normal');
-  await check('#start');
+  const sizes = [[568,320], [640,360], [800,360], [960,440], [1024,600], [1080,486]];
+  const layout = async selectors => {
+    const bad = await page.evaluate(selectors => {
+      const rects = [];
+      for (const selector of selectors) {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        if (!r.width || r.left < 27 || r.right > innerWidth - 11 || r.top < 0 || r.bottom > innerHeight - 7 ||
+            rects.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top))
+          return [selector, r.toJSON(), innerWidth, innerHeight];
+        rects.push(r);
+      }
+    }, selectors);
+    assert(!bad, JSON.stringify(bad));
+  };
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--safe-area-inset-right', '12px');
+    document.documentElement.style.setProperty('--safe-area-inset-bottom', '8px');
+  });
+  const speed = page.locator('#ds-sensitivity');
+  for (const lang of ['en','ru']) {
+    await tap('#' + lang);
+    await tap('#options');
+    assert.equal(await page.innerText('#ds-speed span'), lang === 'ru' ? 'Чувствительность' : 'Sensitivity');
+    if (lang === 'en') assert.match(await page.innerText('#controls'), /sprint/);
+    for (const [width,height] of sizes) {
+      await page.setViewportSize({width,height});
+      await speed.scrollIntoViewIfNeeded();
+      await layout(['#ds-sensitivity','footer']);
+      assert((await speed.boundingBox()).height >= 44);
+      assert(await page.evaluate(() => {
+        const el = document.querySelector('#settings');
+        el.scrollTop = el.scrollHeight;
+        return el.scrollWidth <= el.clientWidth && el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+      }));
+    }
+    await tap('#options');
+  }
+  assert.equal(await speed.inputValue(),'2');
   await tap('#start');
+  for (const [width,height] of sizes.toReversed()) {
+    await page.setViewportSize({width,height});
+    await layout(['#ds-pad','#ds-use','#ds-jump','#ds-flash','#ds-pause','#battery','#dot']);
+    assert((await page.locator('#ds-flash').boundingBox()).width >= 80);
+  }
   assert.equal((await snapshot()).level, 'normal');
-  assert.equal(await page.innerText('#ds-flash'), 'ВСПЫШКА');
-  await check('#ds-flash');
-  const pad = await point('#ds-pad', 1);
-  pad.y -= 15;
+  for (const id of ['use','flash']) {
+    assert.equal(await page.innerText('#ds-' + id), '');
+    assert(await page.isVisible('#ds-' + id + ' svg'));
+  }
+  assert.equal(await page.getAttribute('#ds-flash','aria-label'), 'Вспышка');
+  const pad = { id: 1, x: 150, y: 195 };
   const look = { id: 2, x: 310, y: 145 };
   const flash = await point('#ds-flash', 3);
-  await touch('touchStart', pad);
-  assert.deepEqual((await snapshot()).keys, ['KeyW']);
-  await touch('touchStart', pad, look);
+  const startPad = async () => {
+    await touch('touchStart', pad);
+    assert.deepEqual((await snapshot()).keys, []);
+    const center = await point('#ds-ring', 1);
+    assert(Math.hypot(center.x-pad.x, center.y-pad.y) < 1);
+    await touch('touchMove', {...pad,y:pad.y - 25});
+    assert.deepEqual((await snapshot()).keys, ['KeyW']);
+  };
+  await startPad();
+  for (const [dx,dy,keys] of [[1,0,'D'],[1,1,'SD'],[0,1,'S'],[-1,1,'SA'],[-1,0,'A'],[-1,-1,'WA'],[1,-1,'WD']]) {
+    await touch('touchMove', {...pad,x:pad.x+dx*25,y:pad.y+dy*25});
+    assert.deepEqual((await snapshot()).keys.sort(), [...keys].map(k=>'Key'+k).sort());
+  }
+  await touch('touchEnd');
+  assert.deepEqual((await snapshot()).keys, []);
+  pad.x = 88;
+  await startPad();
+  const sprint = {...pad,y:pad.y-67};
+  await touch('touchStart', sprint, look);
   const initial = await snapshot();
-  pad.y -= 22;
   look.x += 50;
-  await touch('touchMove', pad, look);
-  await touch('touchStart', pad, look, flash);
+  await touch('touchMove', sprint, look);
+  await touch('touchStart', sprint, look, flash);
   await page.evaluate(() => qa.step());
   const after = await snapshot();
   assert(after.keys.includes('ShiftLeft') && after.z < initial.z && after.yaw !== initial.yaw);
   assert.equal(after.charges, 4);
+  await touch('touchStart', sprint, look, flash, {...flash,id:4,x:flash.x-5}, {...pad,id:5});
+  await page.evaluate(() => qa.step());
+  assert.equal((await snapshot()).charges, 4);
+  assert((await snapshot()).keys.includes('ShiftLeft'));
   await touch('touchCancel');
   assert.deepEqual((await snapshot()).keys, []);
-  await touch('touchStart', pad, look);
-  await touch('touchStart', pad, look, await point('#ds-pause', 3));
-  await touch('touchEnd');
-  assert.equal((await snapshot()).mode, 'paused');
-  await tap('#start');
-  await touch('touchStart', pad, look);
-  assert((await snapshot()).keys.includes('KeyW'));
-  await page.evaluate(() => document.dispatchEvent(new Event('dead-signal:pause')));
+  await startPad();
+  await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
   await touch('touchEnd');
   assert.deepEqual((await snapshot()).keys, []);
+  await startPad();
+  await touch('touchStart', sprint, look, await point('#ds-pause', 3));
+  await touch('touchEnd');
+  assert.equal((await snapshot()).mode, 'paused');
+  assert.deepEqual((await snapshot()).keys, []);
   await tap('#start');
+  await startPad();
+  await page.evaluate(() => document.dispatchEvent(new Event('dead-signal:pause')));
+  assert.deepEqual((await snapshot()).keys, []);
+  await touch('touchCancel');
+  assert.deepEqual((await snapshot()).keys, []);
+  await tap('#start');
+  for (const gain of [2,0.5,4]) {
+    if (gain !== 2) {
+      await tap('#ds-pause');
+      await tap('#options');
+      await speed.scrollIntoViewIfNeeded();
+      const r = await speed.boundingBox();
+      await page.touchscreen.tap(r.x + (gain === 4 ? r.width-3 : 3), r.y + r.height/2);
+      assert.equal(Number(await speed.inputValue()),gain);
+      await tap('#options');
+      await tap('#start');
+    }
+    const before = (await snapshot()).yaw;
+    const swipe = {id:2,x:300,y:122};
+    await touch('touchStart',swipe);
+    for (let x = 10; x <= 170; x += 10) await touch('touchMove',{...swipe,x:300+x});
+    await touch('touchEnd');
+    await page.evaluate(() => qa.step());
+    const degrees = (before - (await snapshot()).yaw) * 180 / Math.PI;
+    assert(Math.abs(degrees - 90 * gain) < 2, String(degrees));
+    console.log('170 CSS px at',gain,'x:',degrees.toFixed(1),'degrees');
+  }
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   assert.equal((await snapshot()).mode, 'paused');
   await tap('#start');
@@ -158,6 +248,7 @@ try {
   assert(await page.isHidden('#ds-actions'));
   console.log('PASS touch-only puzzles, three carriers and transmit with fixture progression');
   await page.reload();
+  assert.equal(await speed.inputValue(),'4');
   await tap('#en');
   await tap('#hardcore');
   await tap('#start');
@@ -165,7 +256,7 @@ try {
   assert(await page.evaluate(async () => (await import('/src/audio.js')).audioReady()));
   await tap('#ready');
   assert.equal((await snapshot()).level, 'hardcore');
-  assert.equal(await page.innerText('#ds-flash'), 'FLASH');
+  assert.equal(await page.getAttribute('#ds-flash','aria-label'), 'Flash');
   await page.evaluate(() => qa.die());
   await tap('#start');
   assert(await page.isVisible('#broadcast'));

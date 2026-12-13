@@ -1,13 +1,14 @@
-name: Android · MOBILE-01 debug APK
+name: Android · MOBILE-02 debug APK
 
 on:
   push:
     branches: [feat/android-mobile-01]
     paths:
       - 'mobile/**'
+      - 'src/**'
       - '.github/workflows/android-mobile.yml'
   pull_request:
-    paths: ['mobile/**', '.github/workflows/android-mobile.yml']
+    paths: ['mobile/**', 'src/**', '.github/workflows/android-mobile.yml']
     branches: [main]
   workflow_dispatch:
 

@@ -45,9 +45,10 @@ const hooks = `  document.addEventListener('dead-signal:pause', pause);
     attacks.release();
   });
 `;
-if (!currentMain.includes(marker)) throw new Error('Desktop mouse hook changed: inspect before updating mobile');
+if (currentMain.split(marker).length !== 2) throw new Error('Desktop mouse hook changed: inspect before updating mobile');
 writeFileSync(mainPath, currentMain.replace(marker, hooks + marker)
   .replace("t('rmb') + ' — ' + t('flash')", "t('flash') + ' ×5'"));
 const locale = join(out, 'src', 'locale.js');
-writeFileSync(locale, readFileSync(locale, 'utf8').replaceAll('A D  ', '◀ ▶  ').replaceAll('W S  ', '▲ ▼  '));
+writeFileSync(locale, readFileSync(locale, 'utf8').replaceAll('A D  ', '◀ ▶  ').replaceAll('W S  ', '▲ ▼  ')
+  .replace(/\bE\b/g, '✓').replace(/\bQ\b/g, '↩'));
 console.log('Staged offline Android web assets in mobile/www; desktop sources remain unchanged.');
