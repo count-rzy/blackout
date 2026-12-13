@@ -15,10 +15,10 @@ for (const name of ['src', 'vendor']) cpSync(join(root, name), join(out, name), 
 cpSync(join(root, 'style.css'), join(out, 'style.css'));
 let html = read('index.html');
 const head = `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-    <script>window.__DEAD_SIGNAL_ANDROID__ = true;</script>
-    <link rel="stylesheet" href="mobile-controls.css" />`;
+    <script>window.__DEAD_SIGNAL_ANDROID__ = true;</script>`;
 html = html.replace(/<meta name="viewport"[^>]*>/, head);
 if (!html.includes('window.__DEAD_SIGNAL_ANDROID__')) throw new Error('Could not patch viewport');
+html = html.replace('</head>', '<link rel="stylesheet" href="mobile-controls.css" />\n  </head>');
 html = html.replace('</body>', '    <script type="module" src="mobile-controls.js"></script>\n  </body>');
 writeFileSync(join(out, 'index.html'), html);
 for (const name of ['mobile-controls.js', 'mobile-controls.css'])
@@ -32,7 +32,8 @@ writeFileSync(displayPath, updatedDisplay);
 const mainPath = join(out, 'src', 'main.js');
 const currentMain = readFileSync(mainPath, 'utf8');
 const marker = "  document.addEventListener('mousemove', (e) => {";
-const hooks = `  // Android-only copy: native touch input never controls the browser's pointer lock.
+const hooks = `  document.addEventListener('dead-signal:pause', pause);
+  // Android-only copy: native touch input never controls the browser's pointer lock.
   document.addEventListener('dead-signal:look', (event) => {
     if (mode === 'play' && !panel.active) walker.look(event.detail.dx, event.detail.dy);
   });
@@ -44,5 +45,8 @@ const hooks = `  // Android-only copy: native touch input never controls the bro
   });
 `;
 if (!currentMain.includes(marker)) throw new Error('Desktop mouse hook changed: inspect before updating mobile');
-writeFileSync(mainPath, currentMain.replace(marker, hooks + marker));
+writeFileSync(mainPath, currentMain.replace(marker, hooks + marker)
+  .replace("t('rmb') + ' — ' + t('flash')", "t('flash') + ' ×5'"));
+const locale = join(out, 'src', 'locale.js');
+writeFileSync(locale, readFileSync(locale, 'utf8').replaceAll('A D  ', '◀ ▶  ').replaceAll('W S  ', '▲ ▼  '));
 console.log('Staged offline Android web assets in mobile/www; desktop sources remain unchanged.');

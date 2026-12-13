@@ -1,4 +1,7 @@
 // Android-only touch adapter. The web and Windows versions are never patched.
+import { t, language } from './src/locale.js';
+
+const film = document.querySelector('#film');
 const game = document.querySelector('#view');
 const menu = document.querySelector('#menu');
 const reader = document.querySelector('#reader');
@@ -86,7 +89,12 @@ look.addEventListener('pointerdown', e => {
 look.addEventListener('pointermove', e => {
   if (e.pointerId !== lookPointer || reader.hidden === false) return;
   e.preventDefault();
-  const dx = (e.clientX - lastX) * 1.35, dy = (e.clientY - lastY) * 1.35;
+  // Fast swipes turn about 180 degrees across 40% of the screen.
+  // Keep small corrections precise enough to track a rear encounter.
+  const delta = e.clientX - lastX;
+  const gain = Math.min(1, Math.abs(delta) / 12);
+  const dx = delta * (1.4 + gain * (Math.PI / (0.0022 * innerWidth * 0.4) - 1.4));
+  const dy = (e.clientY - lastY) * 1.65;
   lastX = e.clientX; lastY = e.clientY;
   document.dispatchEvent(new CustomEvent('dead-signal:look', { detail: { dx, dy } }));
 });
@@ -98,32 +106,58 @@ function action(button, code, flash = false) {
   button.addEventListener('pointerdown', e => {
     e.preventDefault();
     button.setPointerCapture(e.pointerId);
+    // Discrete actions complete even when the press hides its own button.
     if (flash) document.dispatchEvent(new Event('dead-signal:flash'));
-    else key(code, true);
+    else {
+      key(code, true);
+      key(code, false);
+    }
   });
-  button.addEventListener('pointerup', e => { e.preventDefault(); if (!flash) key(code, false); });
-  button.addEventListener('pointercancel', () => { if (!flash) key(code, false); });
-  button.addEventListener('lostpointercapture', () => { if (!flash) key(code, false); });
 }
 action($('#ds-use'), 'KeyE');
 action($('#ds-jump'), 'Space');
 action($('#ds-flash'), '', true);
 action($('#ds-pause'), 'Escape');
 for (const button of ui.querySelectorAll('#ds-puzzle button')) action(button, button.dataset.key);
-function refresh() {
-  const running = menu.hidden;
-  ui.hidden = !running;
-  $('#ds-puzzle').hidden = !running || reader.hidden;
-  $('#ds-actions').hidden = !running || !reader.hidden;
-  pad.hidden = !running || !reader.hidden;
-  look.hidden = !running || !reader.hidden;
-  rotate.hidden = window.innerWidth > window.innerHeight;
-  if (!running || !reader.hidden) setKeys(new Set());
+function release() {
+  for (const [element, id] of [[pad, padPointer], [look, lookPointer]]) {
+    if (id !== null && element.hasPointerCapture(id)) element.releasePointerCapture(id);
+  }
+  padPointer = lookPointer = null;
+  thumb.style.left = thumb.style.top = '50%';
+  setKeys(new Set());
 }
-new MutationObserver(refresh).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
-new MutationObserver(refresh).observe(reader, { attributes: true, attributeFilter: ['hidden'] });
+function refresh() {
+  rotate.hidden = innerWidth > innerHeight;
+  if (!rotate.hidden && menu.hidden) document.dispatchEvent(new Event('dead-signal:pause'));
+  ui.hidden = !menu.hidden || !rotate.hidden;
+  const blocked = !reader.hidden || !film.hidden || ui.hidden;
+  $('#ds-puzzle').hidden = reader.hidden;
+  $('#ds-actions').hidden = pad.hidden = look.hidden = blocked;
+  if (blocked) release();
+}
+function localize() {
+  for (const name of ['jump', 'flash', 'use']) {
+    const button = $('#ds-' + name);
+    button.setAttribute('aria-label', t(name));
+    if (name !== 'use') button.textContent = t(name);
+  }
+  const ru = language === 'ru';
+  $('#ds-pause').setAttribute('aria-label', ru ? 'Пауза' : 'Pause');
+  pad.setAttribute('aria-label', t('move'));
+  look.setAttribute('aria-label', t('look'));
+  document.querySelector('#controls').textContent = ru
+    ? 'Левый стик — ходьба и бег у края. Ведите справа для обзора. E — действие.'
+    : 'Left stick to walk, push to the edge to sprint. Drag on the right to look. E to interact.';
+}
+for (const element of [menu, reader, film])
+  new MutationObserver(refresh).observe(element, { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(localize).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 window.addEventListener('resize', refresh);
-window.addEventListener('blur', () => setKeys(new Set()));
-document.addEventListener('visibilitychange', () => { if (document.hidden) setKeys(new Set()); });
+window.addEventListener('blur', release);
+window.addEventListener('pagehide', () => document.dispatchEvent(new Event('dead-signal:pause')));
+document.addEventListener('dead-signal:pause', release);
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 window.addEventListener('contextmenu', e => e.preventDefault());
+localize();
 refresh();

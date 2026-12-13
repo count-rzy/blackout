@@ -1,8 +1,8 @@
 :root { --touch-ink: #c8e6e9; --touch-red: #ef4439; }
-html, body, #view { touch-action: none; overscroll-behavior: none; }
+#view, #ds-controls { touch-action: none; overscroll-behavior: none; }
 #ds-controls[hidden], #ds-puzzle[hidden], #ds-rotate[hidden] { display: none !important; }
 #ds-controls {
-  position: fixed; inset: 0; z-index: 40; pointer-events: none;
+  position: fixed; inset: var(--safe); z-index: 40; pointer-events: none;
   font: bold clamp(12px, 2.6vw, 16px) monospace; color: var(--touch-ink);
   -webkit-user-select: none; user-select: none;
 }
@@ -12,7 +12,7 @@ html, body, #view { touch-action: none; overscroll-behavior: none; }
 }
 #ds-pad {
   position: absolute; width: min(22vh, 112px); height: min(22vh, 112px);
-  left: max(22px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
+  left: 22px; bottom: 16px;
   border: 2px solid #b9c8cd60; border-radius: 50%;
   background: #101a2299; box-shadow: 0 0 15px #0609097a;
   pointer-events: auto; touch-action: none;
@@ -24,8 +24,8 @@ html, body, #view { touch-action: none; overscroll-behavior: none; }
   pointer-events: none;
 }
 #ds-actions {
-  position: absolute; right: max(18px, env(safe-area-inset-right));
-  bottom: max(15px, env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: end;
+  position: absolute; right: 18px;
+  bottom: 15px; display: flex; gap: 10px; align-items: end;
   pointer-events: none;
 }
 #ds-controls button {
@@ -37,12 +37,12 @@ html, body, #view { touch-action: none; overscroll-behavior: none; }
 #ds-controls button:active { background: #26505dc9; }
 #ds-flash { background: #8e2929db !important; border-color: #f76152 !important; }
 #ds-pause {
-  position: absolute; top: max(10px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right)); pointer-events: auto;
+  position: absolute; top: 10px;
+  right: 16px; pointer-events: auto;
   width: 46px; min-width: 46px !important; min-height: 42px !important;
 }
 #ds-puzzle {
-  position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%;
+  position: absolute; bottom: 12px; left: 50%;
   transform: translateX(-50%); display: grid;
   grid-template-columns: repeat(6, minmax(42px, 58px)); gap: 8px;
   pointer-events: none;
@@ -59,7 +59,60 @@ html, body, #view { touch-action: none; overscroll-behavior: none; }
   #ds-actions { gap: 6px; }
   #ds-controls button { min-width: 50px; min-height: 46px; }
   #ds-pad { width: 92px; height: 92px; }
-  #menu article, #menu aside { font-size: 11px; }
-  #menu footer { bottom: 1vh; }
 }
-body:has(#ds-controls) #fullscreen, body:has(#ds-controls) #auto { display: none; }
+:root {
+  --l: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --safe: var(--t) var(--r) var(--b) var(--l);
+}
+#fullscreen, #auto, #settings [data-text=auto], #battery kbd { display: none; }
+#settings label:has(#auto) { display: none; }
+#menu { --left: calc(var(--l) + 4vw); }
+#menu article, #menu aside, #broadcast {
+  top: calc(var(--t) + 8px); bottom: calc(var(--b) + 50px);
+  transform: none; overflow-y: auto; touch-action: pan-y; max-height: none;
+  font-size: clamp(14px, 2.4vh, 19px);
+}
+#menu article, #menu aside { width: min(84vw, 540px); }
+#menu article { display: flex; flex-direction: column; justify-content: safe center; }
+#menu article > * { flex-shrink: 0; }
+#menu footer { bottom: var(--b); right: calc(var(--r) + 4vw); }
+footer button { min-height: 46px; min-width: 44px; }
+#broadcast { left: var(--l); right: var(--r); padding: 10px 4vw; display: block; }
+#broadcast > div { margin: auto; }
+#controls { line-height: 1.45; font-size: 1em; }
+#modes, #start { max-width: 320px; width: 100%; }
+@media (max-height: 560px) {
+  #menu article {
+    display: grid; grid-template-columns: 34% 1fr; align-content: safe center;
+    column-gap: 4%; width: calc(92vw - var(--l) - var(--r));
+  }
+  #menu h1 { grid-column: 1; grid-row: 1 / 6; margin: auto; }
+  #menu article > :not(h1) { grid-column: 2; }
+  .frequency { font-size: 12px; letter-spacing: .06em; }
+  #modes { margin-top: 5px; padding-top: 5px; }
+  #caption { margin: 6px 0; line-height: 1.25; }
+  #home { min-height: 42px; margin: 0; }
+}
+#reader {
+  inset: var(--safe); padding: 8px 64px 72px 10px;
+  grid-template-rows: minmax(0, 1fr);
+}
+#reader div {
+  max-height: 100%; width: min(100%, 44em); padding: 10px 15px;
+  touch-action: pan-y; font-size: clamp(15px, 2.5vh, 20px); line-height: 1.35;
+}
+#reader p, #reader output:not(:empty) { margin: .45em auto; }
+#reader small { font-size: .9em; letter-spacing: .03em; }
+#ds-puzzle { width: min(96%, 400px); grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#ds-puzzle button { min-width: 0; }
+#battery { right: calc(var(--r) + 74px); top: calc(var(--t) + 14px); }
+#count { left: calc(var(--l) + 14px); top: calc(var(--t) + 14px); }
+#message, #hud.seeking #message {
+  top: calc(var(--t) + 44px); bottom: auto; max-width: 86vw;
+  padding: 4px 8px; font-size: clamp(13px, 2.6vh, 18px); line-height: 1.23;
+}
+#prompt { top: 56%; max-width: 85vw; padding: 5px; }
+#warning { width: max-content; max-width: 84vw; }
