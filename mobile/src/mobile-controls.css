@@ -1,0 +1,65 @@
+:root { --touch-ink: #c8e6e9; --touch-red: #ef4439; }
+html, body, #view { touch-action: none; overscroll-behavior: none; }
+#ds-controls[hidden], #ds-puzzle[hidden], #ds-rotate[hidden] { display: none !important; }
+#ds-controls {
+  position: fixed; inset: 0; z-index: 40; pointer-events: none;
+  font: bold clamp(12px, 2.6vw, 16px) monospace; color: var(--touch-ink);
+  -webkit-user-select: none; user-select: none;
+}
+#ds-look {
+  position: absolute; inset: 0 0 0 43%;
+  pointer-events: auto; touch-action: none;
+}
+#ds-pad {
+  position: absolute; width: min(22vh, 112px); height: min(22vh, 112px);
+  left: max(22px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
+  border: 2px solid #b9c8cd60; border-radius: 50%;
+  background: #101a2299; box-shadow: 0 0 15px #0609097a;
+  pointer-events: auto; touch-action: none;
+}
+#ds-thumb {
+  position: absolute; width: 43%; aspect-ratio: 1; border-radius: 50%;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: #c7e8f588; border: 2px solid #def7f9aa;
+  pointer-events: none;
+}
+#ds-actions {
+  position: absolute; right: max(18px, env(safe-area-inset-right));
+  bottom: max(15px, env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: end;
+  pointer-events: none;
+}
+#ds-controls button {
+  border: 1px solid #c8ded88b; background: #16212ad9; color: #d8f3f5;
+  min-width: clamp(51px, 10vw, 70px); min-height: clamp(51px, 10vh, 62px);
+  border-radius: 13px; padding: 7px; font: inherit; pointer-events: auto;
+  touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+#ds-controls button:active { background: #26505dc9; }
+#ds-flash { background: #8e2929db !important; border-color: #f76152 !important; }
+#ds-pause {
+  position: absolute; top: max(10px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right)); pointer-events: auto;
+  width: 46px; min-width: 46px !important; min-height: 42px !important;
+}
+#ds-puzzle {
+  position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); display: grid;
+  grid-template-columns: repeat(6, minmax(42px, 58px)); gap: 8px;
+  pointer-events: none;
+}
+#ds-puzzle button { background: #152b35ef; }
+#ds-rotate {
+  position: fixed; inset: 0; z-index: 200; background: #06090e;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 25px; color: #dce9e7; font: bold 20px monospace;
+}
+#ds-rotate:not([hidden]) { display: flex; }
+@media (orientation: portrait) { #ds-rotate { display: flex !important; } }
+@media (max-height: 420px) {
+  #ds-actions { gap: 6px; }
+  #ds-controls button { min-width: 50px; min-height: 46px; }
+  #ds-pad { width: 92px; height: 92px; }
+  #menu article, #menu aside { font-size: 11px; }
+  #menu footer { bottom: 1vh; }
+}
+body:has(#ds-controls) #fullscreen, body:has(#ds-controls) #auto { display: none; }
