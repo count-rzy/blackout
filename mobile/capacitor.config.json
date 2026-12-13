@@ -1,0 +1,15 @@
+{
+  "appId": "com.count.rzy.deadsignal",
+  "appName": "DEAD SIGNAL",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#06090e",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "insetsHandling": "css"
+    }
+  }
+}

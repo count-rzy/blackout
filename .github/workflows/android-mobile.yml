@@ -1,0 +1,125 @@
+name: Android · MOBILE-02 debug APK
+
+on:
+  push:
+    branches: [feat/android-mobile-01]
+    paths:
+      - 'mobile/**'
+      - 'src/**'
+      - '.github/workflows/android-mobile.yml'
+  pull_request:
+    paths: ['mobile/**', 'src/**', '.github/workflows/android-mobile.yml']
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.head_ref != 'feat/android-mobile-01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install SDK packages with the runner SDK manager
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
+      - name: Install Android adapter dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      - name: Prepare isolated Android game assets
+        working-directory: mobile
+        run: |
+          npm run stage
+          npm run check
+      - name: Check encounter rules and headless touch input
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test game.test.mjs tests/director.test.mjs tests/generator.test.mjs tests/locale.test.mjs
+          cd mobile
+          node scripts/touch-test.mjs
+      - name: Generate and configure native Android project
+        working-directory: mobile
+        run: |
+          npx cap add android
+          npx cap sync android
+          npm run native:setup
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify debug signature and bundled offline files
+        working-directory: mobile
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DEAD-SIGNAL-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose DEAD-SIGNAL-debug.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile('DEAD-SIGNAL-debug.apk') as apk:
+              for path in Path('www').rglob('*'):
+                  if path.is_file() and apk.read('assets/public/' + str(path.relative_to('www'))) != path.read_bytes():
+                      raise ValueError(path)
+          PY
+          zip -j DEAD-SIGNAL-debug.zip DEAD-SIGNAL-debug.apk
+          unzip -t DEAD-SIGNAL-debug.zip
+          sha256sum DEAD-SIGNAL-debug.*
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DEAD-SIGNAL-debug-APK
+          path: mobile/DEAD-SIGNAL-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DEAD-SIGNAL-debug-ZIP
+          path: mobile/DEAD-SIGNAL-debug.zip
+          if-no-files-found: error
+
+  emulator:
+    needs: android-debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v6
+        with:
+          name: DEAD-SIGNAL-debug-APK
+          path: mobile
+      - name: Boot a disposable API 35 emulator and test the packaged WebView offline
+        working-directory: mobile
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$USER" /dev/kvm
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "$image" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n mobile01 -k "$image" -d pixel_5
+          if ! test -f "$ANDROID_AVD_HOME/mobile01.ini"; then
+            ini=$(find "$HOME" "$RUNNER_TEMP" -name mobile01.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds | grep -x mobile01
+          emulator -avd mobile01 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'tail -30 "$RUNNER_TEMP/emulator.log"; adb emu kill || true' EXIT
+          for attempt in {1..100}; do
+            kill -0 "$emulator_pid"
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
+          adb shell input keyevent 82
+          bash scripts/emulator.sh
