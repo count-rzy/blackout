@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DEAD SIGNAL II / Below the Signal</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #080d12;
+      color: #e6edf0;
+      font: 16px/1.5 system-ui;
+      overflow: hidden;
+    }
+    canvas,
+    main,
+    #fade {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #fade {
+      background: black;
+      pointer-events: none;
+      opacity: 0;
+    }
+    main {
+      background: linear-gradient(90deg, #080e15f7, #0b141dbc 38%, transparent);
+      padding: 9vh 7vw;
+      overflow: auto;
+    }
+    section {
+      max-width: 440px;
+    }
+    h1 {
+      font: 900 clamp(42px, 6vw, 90px) / 0.89 Arial;
+      letter-spacing: -0.065em;
+      margin: 24px 0;
+    }
+    small,
+    b,
+    button,
+    select,
+    a {
+      font: 600 14px monospace;
+      letter-spacing: 0.07em;
+    }
+    small,
+    b,
+    a {
+      color: #ffbe76;
+    }
+    button,
+    select {
+      cursor: pointer;
+      padding: 13px;
+      background: #17222ddd;
+      color: white;
+      border: 1px solid #667380;
+      margin: 4px 0;
+    }
+    button:hover,
+    select:hover,
+    #start {
+      background: #ffc178;
+      color: #101821;
+    }
+    #start {
+      width: 100%;
+      margin: 20px 0;
+    }
+    #hud {
+      position: fixed;
+      bottom: 8%;
+      width: 100%;
+      text-align: center;
+      text-shadow: 0 1px 4px black;
+      white-space: pre-line;
+    }
+    #hud:not(:empty) span {
+      background: #091017e6;
+      padding: 8px 16px;
+      line-height: 2;
+      box-decoration-break: clone;
+    }
+    #dot {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 100%;
+      background: white;
+      box-shadow: 0 0 4px black;
+    }
+    #tape {
+      image-rendering: pixelated;
+    }
+    #world,
+    #touch button {
+      touch-action: none;
+    }
+    #hud,
+    #dot,
+    #tape {
+      pointer-events: none;
+    }
+    #touch {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    #touch button {
+      pointer-events: auto;
+      min-width: 52px;
+      min-height: 52px;
+      background: #0a151c99;
+      border-radius: 50%;
+    }
+    #actions,
+    #skip {
+      position: absolute;
+      right: 4vw;
+      bottom: 6vh;
+    }
+    #pauseTouch {
+      position: absolute;
+      right: 4vw;
+      top: 3vh;
+    }
+    @media (max-height: 600px) {
+      main {
+        padding: 3vh 5vw;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 8px 0;
+      }
+      h1 br {
+        display: none;
+      }
+      p {
+        margin: 5px 0;
+      }
+      #start {
+        margin: 6px 0;
+      }
+      button,
+      select {
+        padding: 8px;
+      }
+      section {
+        max-width: 560px;
+      }
+    }
+  </style>
+  <canvas id="world"></canvas>
+  <div id="fade"></div>
+  <canvas id="tape" width="320" height="180" hidden></canvas>
+  <div id="dot" hidden></div>
+  <div id="hud" role="status"></div>
+  <div id="touch" hidden>
+    <button id="pauseTouch">Ⅱ</button><button id="skip"></button>
+    <div id="actions"><button id="light">F</button><button id="action">E</button></div>
+  </div>
+  <main>
+    <section>
+      <small>DEAD SIGNAL　 /　 II　　 05:17</small>
+      <h1>BELOW THE<br />SIGNAL</h1>
+      <b id="title"></b>
+      <p id="help"></p>
+      <label id="level" for="quality"></label>
+      <select id="quality" aria-label="Quality / Качество"></select>
+      <br /><label id="pixels" for="resolution"></label>
+      <select id="resolution"></select>
+      <p id="status" role="status"></p>
+      <button id="lang"></button> <button id="sound"></button>
+      <button id="start" disabled>Загрузка / Loading…</button>
+      <button id="again" hidden></button>　<a href="./index.html">↗ RELAY 07　/　I</a>
+    </section>
+  </main>
+  <script type="module">
+    import('./below/play.js').catch((error) => {
+      console.error(error);
+      document.querySelector('#help').textContent = 'Ошибка WebGL или загрузки / WebGL or loading error';
+      const retry = document.querySelector('#start');
+      retry.disabled = false;
+      retry.textContent = 'Повторить / Retry';
+      retry.onclick = () => location.reload();
+    });
+  </script>
+</html>

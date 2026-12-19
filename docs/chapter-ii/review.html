@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEAD SIGNAL II — сравнение сцен</title>
+<style>
+body{margin:0 auto;width:min(96vw,1600px);font:16px system-ui;color:#d2d9df;background:#0b1016}
+header,nav,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+header{justify-content:space-between}h1{font-size:21px;margin:0;letter-spacing:.07em}
+small{font:13px monospace;color:#9eaeba}button{border:1px solid #425162;background:#17202a;color:inherit;padding:.72em 1.2em;cursor:pointer}
+button[aria-pressed=true]{background:#f8c77d;color:#0e1219}
+main{position:relative;aspect-ratio:16/9;--x:35%;overflow:hidden;touch-action:pan-y}
+img{width:100%;display:block}#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+main:after{content:'';position:absolute;top:0;bottom:0;left:var(--x);border-left:2px solid white;pointer-events:none}
+main input{position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:ew-resize}
+main:focus-within{outline:2px solid #ffcc79}
+footer input{flex:1;accent-color:#ffcc79}
+a{color:#ffcf88}p{color:#b8c6d1;line-height:1.65}
+</style>
+<header><h1>DEAD SIGNAL II　 /　 BELOW THE SIGNAL</h1><small>WEBGL　 ·　 BALANCED　 ·　 1920 × 1080</small></header>
+<nav><button data-shot="wide">Карьер</button><button data-shot="road">Дорога</button><button data-shot="gate">Шлюз</button></nav>
+<main>
+<img id="current" alt="После переработки" src="after-wide.jpg">
+<img id="old" alt="Первый прототип" src="before-wide.jpg">
+<input type="range" value="35" aria-label="Граница сравнения">
+</main>
+<footer><a id="original" href="before-wide.jpg">До</a><input type="range" aria-label="Граница сравнения" value="35"><a id="final" href="after-wide.jpg">После</a></footer>
+<p>Перетащите разделитель или выберите ссылку для просмотра исходного кадра. Все пары сняты в игре с одинаковых позиций. Дополнительные виды открываются отдельно — <a href="machine.jpg">компрессор</a> и <a href="side.jpg">обочина</a>.</p>
+<script>
+const buttons=document.querySelectorAll('button'), sliders=document.querySelectorAll('input');
+for(const button of buttons)button.onclick=()=>{
+  for(const other of buttons)other.setAttribute('aria-pressed', String(other===button));
+  const shot=button.dataset.shot+'.jpg';
+  document.querySelector('#old').src=document.querySelector('#original').href='before-'+shot;
+  document.querySelector('#current').src=document.querySelector('#final').href='after-'+shot;
+};
+for(const slider of sliders)slider.oninput=()=>{
+  document.querySelector('main').style.setProperty('--x',slider.value+'%');
+  for(const other of sliders)other.value=slider.value;
+};
+buttons[0].click();
+</script>
+</html>

@@ -6,10 +6,12 @@ export async function serve(port = 0) {
   const server = createServer(async (req, res) => {
     const name = req.url === '/' ? 'index.html' : req.url.slice(1);
     const types = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
-    if (/^(index\.html|style\.css|(?:src|vendor)\/[\w.]+\.js)$/.test(name)) {
+    const asset = /^below\/assets\/(?:low\/)?(?:textures\/)?\w+\.(jpg|glb|hdr)$/.exec(name);
+    if (asset || /^(index\.html|below\.html|style\.css|(?:src|vendor|below)\/[\w.]+\.js)$/.test(name)) {
       try {
         const file = await readFile(new URL('../' + name, import.meta.url));
-        res.writeHead(200, { 'Content-Type': types[name.split('.').pop()], 'Cache-Control': 'no-store' });
+        const mime = {jpg:'image/jpeg', glb:'model/gltf-binary', hdr:'image/vnd.radiance'};
+        res.writeHead(200, { 'Content-Type': asset ? mime[asset[1]] : types[name.split('.').pop()], 'Cache-Control': 'no-store' });
         return res.end(file);
       } catch { /* fall through */ }
     }

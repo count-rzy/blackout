@@ -1,0 +1,332 @@
+{
+  "concrete_wall_004_Diffuse.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_004/concrete_wall_004_diff_2k.jpg",
+    "bytes": 2014170,
+    "sha256": "f0d2060e3ef503a6458ed94c92d059d794be38b56b3a3965e113922a5947ee39"
+  },
+  "concrete_wall_004_arm.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_004/concrete_wall_004_arm_1k.jpg",
+    "bytes": 855862,
+    "sha256": "8eaebd7ac073ede9cc449d37081ffb4df4fc385dd7eeba1563bef7867298b146"
+  },
+  "concrete_wall_004_nor_gl.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_004/concrete_wall_004_nor_gl_2k.jpg",
+    "bytes": 4317287,
+    "sha256": "c8df927b4923dabd7ea243f0bd497713ceefd43b8820ee0c2da05b8951e4ca80"
+  },
+  "gravel_road_Diffuse.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_road/gravel_road_diff_2k.jpg",
+    "bytes": 2871851,
+    "sha256": "6313bb65816f2890a247cb9a5bae003ddef98cf55099d5abaf543a88e0ab3180"
+  },
+  "gravel_road_arm.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_road/gravel_road_arm_1k.jpg",
+    "bytes": 358309,
+    "sha256": "1fa3f6f701df897975fcb2d8682acd8da949793d686b2be86320d7d3acd1858d"
+  },
+  "gravel_road_nor_gl.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_road/gravel_road_nor_gl_2k.jpg",
+    "bytes": 3613956,
+    "sha256": "4fc9dfc7ebfe58e531225dc55b9c89d89c1abb51670e62da086f2a8fa4fb71db"
+  },
+  "quarry_wall_02_Diffuse.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quarry_wall_02/quarry_wall_02_diff_2k.jpg",
+    "bytes": 3835519,
+    "sha256": "8546776ac9c5284aa23f87d801cc28e76c6fdc01d6a9e8be5bdfb771c529b995"
+  },
+  "quarry_wall_02_Displacement.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/quarry_wall_02/quarry_wall_02_disp_1k.jpg",
+    "bytes": 243739,
+    "sha256": "7ea6802b6693cd47b7694f500e0f15728c666234e7d2225960d5641cb12621c7"
+  },
+  "quarry_wall_02_arm.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/quarry_wall_02/quarry_wall_02_arm_1k.jpg",
+    "bytes": 569916,
+    "sha256": "e1a44fade696b99977002a97ad8f0a2c753db89a0055c4cc5a2c6086e29130f2"
+  },
+  "quarry_wall_02_nor_gl.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quarry_wall_02/quarry_wall_02_nor_gl_2k.jpg",
+    "bytes": 4487145,
+    "sha256": "19386d3abc93678a3cbcd2ce040a4b404ea2f5a7b0561b46a90d780a2d25c080"
+  },
+  "quarry_wall_Diffuse.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quarry_wall/quarry_wall_diff_2k.jpg",
+    "bytes": 4036486,
+    "sha256": "b15e5ad724af4b8e8c3452cafa88ecd863a56260a421694521591e18455c7f8c"
+  },
+  "quarry_wall_Displacement.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/quarry_wall/quarry_wall_disp_1k.jpg",
+    "bytes": 390462,
+    "sha256": "b64a7d6212962f831ae6ab1520e30afdcaa7d45439f7a15a3039b9981e1f1fe7"
+  },
+  "quarry_wall_arm.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/quarry_wall/quarry_wall_arm_1k.jpg",
+    "bytes": 824841,
+    "sha256": "51da3afbf24357af72038d6065ba484e057fef114ec502fba299603d015f092c"
+  },
+  "quarry_wall_nor_gl.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/quarry_wall/quarry_wall_nor_gl_2k.jpg",
+    "bytes": 4235129,
+    "sha256": "1968a72878c7f5cd4abcff6842d4df744664889f099dbe9bbbea9d4c0851be48"
+  },
+  "rusty_metal_sheet_Diffuse.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.jpg",
+    "bytes": 793031,
+    "sha256": "ecfacdea466b43162b63867b419576b7d35d34ea37c96969cf05e5a07faeb705"
+  },
+  "rusty_metal_sheet_arm.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_arm_1k.jpg",
+    "bytes": 732574,
+    "sha256": "c69fdd31b70e24e394d80b580c0b62ebea54576d839ee3644badfacb558ea6e6"
+  },
+  "rusty_metal_sheet_nor_gl.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_1k.jpg",
+    "bytes": 409291,
+    "sha256": "473e8ec4079a8be8c9bef59df8d95f61fd43f9961f4ec42421f21dee07713a5d"
+  },
+  "sky.hdr": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_dawn_puresky_2k.hdr",
+    "bytes": 4257506,
+    "sha256": "4058e43a7c38d74ff2c85a440ac7171cf807c92c90a1dd248b83753ebe383726"
+  },
+  "textures/grass_bermuda_01_arm_1k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_bermuda_01/grass_bermuda_01_arm_1k.jpg",
+    "bytes": 500088,
+    "sha256": "38190d342fe951c33ff8c37dd2e3de37aca4cc7633e91be8b0d1c1f71057a641"
+  },
+  "textures/grass_bermuda_01_diff_1k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_bermuda_01/grass_bermuda_01_diff_1k.jpg",
+    "bytes": 175425,
+    "sha256": "ef202eeb8f8fb3312446009acecc87e5679a7d612e4dee859d8a849e00af5fcb"
+  },
+  "textures/grass_bermuda_01_nor_gl_1k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_bermuda_01/grass_bermuda_01_nor_gl_1k.jpg",
+    "bytes": 709845,
+    "sha256": "4475b37d6e4d217ce03547216f62d1ef6e65cafda2355fd0cb2aeb6d919b9338"
+  },
+  "textures/old_military_compressor_arm_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/old_military_compressor/old_military_compressor_arm_2k.jpg",
+    "bytes": 2851889,
+    "sha256": "b7ca154f05e75ba5a37f38acdf0f92f2a28de029bf99f7104945892a38c1ffb3"
+  },
+  "textures/old_military_compressor_diff_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/old_military_compressor/old_military_compressor_diff_2k.jpg",
+    "bytes": 2738043,
+    "sha256": "4fd9f1fa31da35a9d48b8a9e97a73d07ec21f9a92278a42cf394f294b070e537"
+  },
+  "textures/old_military_compressor_nor_gl_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/old_military_compressor/old_military_compressor_nor_gl_2k.jpg",
+    "bytes": 1736585,
+    "sha256": "98eca39e654335ee611e6b297aa406b237bb73add4f94b90cd9df92365528fc7"
+  },
+  "textures/rock_face_01_arm_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_arm_2k.jpg",
+    "bytes": 2592972,
+    "sha256": "4738d73c0cd757971dcb32e52ba644b9e520173127108a342a3478a8586a805d"
+  },
+  "textures/rock_face_01_diff_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_diff_2k.jpg",
+    "bytes": 3167302,
+    "sha256": "447525a84e88138bdaecd90d6a3dd957bd81031a8652fa1809c7a3af0033f465"
+  },
+  "textures/rock_face_01_nor_gl_2k.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_nor_gl_2k.jpg",
+    "bytes": 3970196,
+    "sha256": "751749444a78cedbb0e1fcde38eb5cbb8ac30095fafec823c64f67fb7a04d8c6"
+  },
+  "pit.jpg": {
+    "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/quarry_cloudy.jpg",
+    "processing": "Resampled to 6144x3072 JPEG",
+    "bytes": 3090935,
+    "sha256": "46e811e1986929b6cbfb300dcef78b8e0b25613fdd9c8143c9aec4ba023e57db"
+  },
+  "rock_face_01.glb": {
+    "sources": [
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_face_01/rock_face_01_2k.gltf",
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_face_01/rock_face_01.bin"
+    ],
+    "processing": "glTF 2.0 container, external JPEGs",
+    "bytes": 478140,
+    "sha256": "2a698b0f54e101e71fc2161e741983c2d600b010a6d6c481b0effd49153d4de6"
+  },
+  "grass_bermuda_01.glb": {
+    "sources": [
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_bermuda_01/grass_bermuda_01_1k.gltf",
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_bermuda_01/grass_bermuda_01.bin"
+    ],
+    "processing": "glTF 2.0 container, external JPEGs",
+    "bytes": 51636,
+    "sha256": "442037ccec771da3757fd8bde0fda3e2e30ab5ac184719eb00ebd9c6a71eb70a"
+  },
+  "old_military_compressor.glb": {
+    "sources": [
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/old_military_compressor/old_military_compressor_2k.gltf",
+      "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/old_military_compressor/old_military_compressor.bin"
+    ],
+    "processing": "glTF 2.0 container, external JPEGs",
+    "bytes": 2344492,
+    "sha256": "2cc35023ce62b6023a613667ff8b505ad41dacdc5cd26f451a1a5a92a07c461b"
+  },
+  "low/concrete_wall_004_Diffuse.jpg": {
+    "derivedFrom": "concrete_wall_004_Diffuse.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 37239,
+    "sha256": "cbe0fc1347b298306ab7fa03932c084602f48fb5d3aba8cf6c6aece631320f5c"
+  },
+  "low/concrete_wall_004_arm.jpg": {
+    "derivedFrom": "concrete_wall_004_arm.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 13681,
+    "sha256": "d24e60bebdbcaefbb715a0fdb0f49560d5ae87ecdb98f551b01f0021a305e631"
+  },
+  "low/concrete_wall_004_nor_gl.jpg": {
+    "derivedFrom": "concrete_wall_004_nor_gl.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 67002,
+    "sha256": "537638b1dbabca5b1e0578a684478dde4b2ee628aed30bb946e27ea189607f61"
+  },
+  "low/gravel_road_Diffuse.jpg": {
+    "derivedFrom": "gravel_road_Diffuse.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 50558,
+    "sha256": "5b4c2dd338fd1f8b22c99b0eebc129f333e4f94b2913498ca60eb92da342cc39"
+  },
+  "low/gravel_road_arm.jpg": {
+    "derivedFrom": "gravel_road_arm.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 6760,
+    "sha256": "638553a645bf2b180e5acfaa5734af29298af14eb95bf2f1bacbb6bb40ac8b12"
+  },
+  "low/gravel_road_nor_gl.jpg": {
+    "derivedFrom": "gravel_road_nor_gl.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 102939,
+    "sha256": "d51fbfd9f68e6819c63ee44a83c1fff60646ca6142028cced8be63cf77d26097"
+  },
+  "low/quarry_wall_02_Diffuse.jpg": {
+    "derivedFrom": "quarry_wall_02_Diffuse.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 82379,
+    "sha256": "623b5402f74170da692467b7afeed42c6a517d5038ae727afbbc02508a9b99a5"
+  },
+  "low/quarry_wall_02_Displacement.jpg": {
+    "derivedFrom": "quarry_wall_02_Displacement.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 11010,
+    "sha256": "30ff84ef26a2f39aca386e2e9d7c16711d08916ef42c3d001ba9b164fdf0a13c"
+  },
+  "low/quarry_wall_02_arm.jpg": {
+    "derivedFrom": "quarry_wall_02_arm.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 9721,
+    "sha256": "b986f46dcab54ccc26953394d1f65d6a7874d9969f710232f63d9d1a058f9aee"
+  },
+  "low/quarry_wall_02_nor_gl.jpg": {
+    "derivedFrom": "quarry_wall_02_nor_gl.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 124414,
+    "sha256": "c34cc1e69e776b58c61ea86de7e179009fd9c94f85f437a2157755854677913f"
+  },
+  "low/quarry_wall_Diffuse.jpg": {
+    "derivedFrom": "quarry_wall_Diffuse.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 82344,
+    "sha256": "d1e08e6d2b49e5585eaee37f111a75513fb359b1bce7b998e7ac15df6dc61d52"
+  },
+  "low/quarry_wall_Displacement.jpg": {
+    "derivedFrom": "quarry_wall_Displacement.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 18259,
+    "sha256": "a9e2dcd33c01012d69d739f3f513a6b96052e1bfc63f42fe51540e642fb6ac07"
+  },
+  "low/quarry_wall_arm.jpg": {
+    "derivedFrom": "quarry_wall_arm.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 17177,
+    "sha256": "fafcc87b562cd5c87f7ffb07063451fd57e766aada9cbee18678d5f4796784fa"
+  },
+  "low/quarry_wall_nor_gl.jpg": {
+    "derivedFrom": "quarry_wall_nor_gl.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 103945,
+    "sha256": "391791938f16b374e76c47b03b059ce28375634bd309960bb9dfb5d9a0652f14"
+  },
+  "low/rusty_metal_sheet_Diffuse.jpg": {
+    "derivedFrom": "rusty_metal_sheet_Diffuse.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 61140,
+    "sha256": "c1ed12ce08d1af3ad58fe25f569bce853ac87a96fc4fe934ba1f303bcec32685"
+  },
+  "low/rusty_metal_sheet_arm.jpg": {
+    "derivedFrom": "rusty_metal_sheet_arm.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 15427,
+    "sha256": "9b68669bf8e0561cc0e6353dcd40ac5d02bd429641cea0cb60d91560ae1b5429"
+  },
+  "low/rusty_metal_sheet_nor_gl.jpg": {
+    "derivedFrom": "rusty_metal_sheet_nor_gl.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 9403,
+    "sha256": "0e43bd7e80e3ea5b08717db8bb50398ad8ad7e1648f953ca678bb888adf53450"
+  },
+  "low/textures/grass_bermuda_01_arm_1k.jpg": {
+    "derivedFrom": "textures/grass_bermuda_01_arm_1k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 15450,
+    "sha256": "aa510005a180eff3047398e0d22f0398926f9da761e31e1691ac08f2a802aa51"
+  },
+  "low/textures/grass_bermuda_01_diff_1k.jpg": {
+    "derivedFrom": "textures/grass_bermuda_01_diff_1k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 11470,
+    "sha256": "13635e1c2308e336f82183164e8ca7bf55d7f8dfdee1e9dd52e8e85946e484fc"
+  },
+  "low/textures/grass_bermuda_01_nor_gl_1k.jpg": {
+    "derivedFrom": "textures/grass_bermuda_01_nor_gl_1k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 25475,
+    "sha256": "d3cc2eeb995b4bfe62ffb44ca50176d56cab938c5c07e82cea5d4f840fea29a0"
+  },
+  "low/textures/old_military_compressor_arm_2k.jpg": {
+    "derivedFrom": "textures/old_military_compressor_arm_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 28061,
+    "sha256": "aa9172bb84c8d98317c8838744e83cc941edcec597ad2cfd3f9319457ef14ddc"
+  },
+  "low/textures/old_military_compressor_diff_2k.jpg": {
+    "derivedFrom": "textures/old_military_compressor_diff_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 80063,
+    "sha256": "846f804a7e90edb9a86018b26d3eba2e7dcd23fad00023e057cc1b3846b5bbe6"
+  },
+  "low/textures/old_military_compressor_nor_gl_2k.jpg": {
+    "derivedFrom": "textures/old_military_compressor_nor_gl_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 57500,
+    "sha256": "731583a0951114e6b71c954057583b33baf1fd3afadbfc955f8ca3c4ea72f455"
+  },
+  "low/textures/rock_face_01_arm_2k.jpg": {
+    "derivedFrom": "textures/rock_face_01_arm_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 22982,
+    "sha256": "cbfbbff3a2c8b6186e8bd1e6a94c264b1f3be4ea6cab2fbbe2e640abd3e9199d"
+  },
+  "low/textures/rock_face_01_diff_2k.jpg": {
+    "derivedFrom": "textures/rock_face_01_diff_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 93016,
+    "sha256": "ff1d0d125dc58d399b6353653b4d92c9e2fca4048bca4f1af610006cab0fcca0"
+  },
+  "low/textures/rock_face_01_nor_gl_2k.jpg": {
+    "derivedFrom": "textures/rock_face_01_nor_gl_2k.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 109955,
+    "sha256": "1a77e2d8d44bd24eedd6c633e4a22f6099a7e065b115a817b84baf118b4ab051"
+  },
+  "low/pit.jpg": {
+    "derivedFrom": "pit.jpg",
+    "processing": "Mobile JPEG, bicubic resampling",
+    "bytes": 405452,
+    "sha256": "47ca6bf127d49f134fb96e67b91ff1495d683a69f0a151d97716029de8d892e2"
+  }
+}
