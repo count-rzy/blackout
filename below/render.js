@@ -64,7 +64,7 @@ export function stage(canvas, profile, assets, display, shared) {
   renderer.shadowMap.enabled = !!profile.shadow;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(68, 1, 0.055, 440);
+    camera = new T.PerspectiveCamera(67, 1, 0.045, 440);
   scene.add(camera);
   scene.fog = new T.FogExp2(0x465769, 0.0098);
   scene.environment = assets.sky;
@@ -126,10 +126,15 @@ export function stage(canvas, profile, assets, display, shared) {
     lit = new Set();
   function render() {
     const inside = T.MathUtils.smoothstep(-camera.position.z, -0.5, 2);
-    ambient.intensity = 0.44 - 0.38 * inside;
+    ambient.intensity = 0.44 - 0.27 * inside;
     key.intensity = 0.65 * (1 - inside);
     const outside = camera.position.z > -1 || camera.getWorldDirection(forward).z > -0.72;
-    for (const object of scene.children) if (object.userData.exterior) object.visible = outside;
+    const showInside =
+      camera.position.z < 1 || (scene.userData.unsealed && camera.getWorldDirection(forward).z < 0.72);
+    for (const object of scene.children) {
+      if (object.userData.exterior) object.visible = outside;
+      if (object.userData.interior) object.visible = showInside;
+    }
 
     sky.position.copy(camera.position);
     if (!lit.size)
@@ -188,7 +193,7 @@ export function builder(scene, assets) {
     nm = new T.Matrix3();
   function add(type, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, shape = cube) {
     if (type === 'wet') shape = cylinder;
-    const id = [type, Math.floor(x / 24), Math.floor(z / 16)].join('/');
+    const id = [type, Math.floor((x + 15) / 30), Math.floor(z / 24)].join('/');
     if (!batches.has(id)) batches.set(id, { type, position: [], normal: [], uv: [], indices: [] });
     const b = batches.get(id),
       offset = b.position.length / 3;
@@ -220,6 +225,8 @@ export function builder(scene, assets) {
       g.setIndex(b.indices);
       const mesh = new T.Mesh(g, mats[b.type]);
       mesh.userData.exterior = b.type === 'rock' || b.type === 'road' || b.type === 'wet';
+      g.computeBoundingBox();
+      mesh.userData.interior = g.boundingBox.max.z < -1;
       mesh.receiveShadow = true;
       mesh.castShadow = !mesh.userData.exterior;
       scene.add(mesh);

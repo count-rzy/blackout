@@ -112,13 +112,7 @@ export function detailing(scene, { add: b, pipe: p, mats }, plate, leaf) {
       ],
       0.023,
     );
-    for (const i of [0, 1, 2]) {
-      const z = 3.4 + i * 1.77;
-      p('steel', s * 6.78, 1.24, z, 0.062, 1.47);
-      p('amber', s * 6.78, 1.89, z, 0.073, 0.18);
-    }
-    p('steel', s * 6.78, 1.82, 5.17, 0.039, 3.54, half);
-    for (const z of [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39]) {
+    for (const z of [9, 12, 15, 18, 21, 30, 33, 36, 39]) {
       // Clear road edges with inset retroreflectors.
       b('dark', s * 6.17, ground(z) + 0.39, z, 0.065, 0.2, 0.55, -0.15);
       b('amber', s * 6.127, ground(z) + 0.39, z, 0.026, 0.105, 0.36, -0.15);

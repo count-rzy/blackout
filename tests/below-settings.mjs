@@ -32,7 +32,7 @@ try {
       body:
         (await response.text()) +
         `
-      window.probe=()=>({z,yaw,phase:state.phase,mode,quality,high:display.high,width:canvas.width,torch:torch.visible,
+      window.probe=()=>({z,yaw,grounded:walker.grounded,access:state.access,mode,quality,high:display.high,width:canvas.width,torch:torch.visible,
         gpu:view.renderer.info.memory,loads:performance.getEntriesByType('navigation').length});
       window.initialRenderer=view.renderer;
       window.same=()=>initialRenderer===view.renderer;
@@ -71,6 +71,9 @@ try {
       };
     }),
   );
+  await page.tap('#jump');
+  await page.waitForFunction(() => !probe().grounded, null, { timeout: 4000 });
+  await page.waitForFunction(() => probe().grounded);
   const cdp = await page.context().newCDPSession(page);
   const dispatch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await dispatch('touchStart', [{ x: 112, y: 298, id: 1 }]);

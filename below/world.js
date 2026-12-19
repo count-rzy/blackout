@@ -1,8 +1,9 @@
+import { expand } from './sectors.js';
 import { quarry } from './cut.js';
 import { detailing } from './industrial.js';
 import * as T from '../vendor/three.module.min.js';
 import { builder, seeded } from './render.js';
-import { ground, stations } from './route.js';
+import { ground } from './route.js';
 
 export function build(scene, profile, ru, assets) {
   const { add: b, pipe: p, mats, finish } = builder(scene, assets),
@@ -55,6 +56,7 @@ export function build(scene, profile, ru, assets) {
       new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0x777777, roughness: 0.64 }),
     );
     mesh.position.set(x, y, z);
+    mesh.userData.interior = z < -1;
     scene.add(mesh);
     signs.push((russian) => {
       const ctx = c.getContext('2d');
@@ -80,11 +82,13 @@ export function build(scene, profile, ru, assets) {
   }
 
   quarry(scene, assets, profile);
-  b('rock', 0, -2, 35, 200, 3.93, 190);
+  // Thin transition cap closes the ramp joint across the full carriageway.
+  b('steel', 0, 0.013, 8, 13, 0.026, 0.24, slope / 2);
   b('road', 0, -0.21, 4, 14, 0.42, 8);
-  b('road', 0, ground(28) - 0.21, 28, 13, 0.415, 40.48, slope);
+  b('road', 0, ground(28) - 0.21, 28.032, 13, 0.425, 40.51, slope);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 12; i++) {
+      if (i === 4 || i === 5) continue;
       const z = 9.6 + i * 3.22;
       b('cement', s * 6.46, ground(z) + 0.27, z, 0.6, 0.72, 3.19, slope);
       b('amber', s * 6.46, ground(z) + 0.67, z, 0.59, 0.09, 0.39, slope);
@@ -94,7 +98,7 @@ export function build(scene, profile, ru, assets) {
         scatter(s * 6.4, ground(z) + 1.9, z + 0.1, 2, 1.6, 0xffd49a, 0.44);
       }
     }
-    b('cement', s * 7, 0.42, 4, 0.5, 0.95, 8);
+
     for (let j = 0; j < (profile.shadow ? 11 : 0); j++) {
       const z = 2 + rand() * 41;
       for (let k = 0; k < 5; k++) {
@@ -180,15 +184,7 @@ export function build(scene, profile, ru, assets) {
   for (const x of [-3.18, -2.02]) p('steel', x, ground(31.8) + 0.84, 31.8, 0.052, 1.9);
   b('dark', -2.6, ground(31.8) + 1.4, 31.8, 1.7, 1, 0.18);
   plate(-2.6, ground(31.8) + 1.55, 31.901, 1.58, 0.39, '02    /    OUTAGE', '02    /    АВАРИЯ', true);
-  plate(
-    -2.6,
-    ground(31.8) + 1.15,
-    31.901,
-    1.58,
-    0.29,
-    'ISOLATE MILL   →   GATE',
-    'ОТКЛ. ДРОБИЛКУ   →   ШЛЮЗ',
-  );
+  plate(-2.6, ground(31.8) + 1.15, 31.901, 1.58, 0.29, '← C   /   D →     40 A', '← C   /   D →     40 А');
   b('steel', -5, 1.1, 5, 1.6, 2.2, 3);
   for (let i = 0; i < 11; i++) b('dark', -5, 1.2 + i * 0.07, 6.52, 1.22, 0.04, 0.1);
   for (let i = 0; i < 3; i++) p('rubber', -5 + i * 0.18, 0.08, 1.76, 0.07, 3.5, half);
@@ -244,18 +240,13 @@ export function build(scene, profile, ru, assets) {
     leaf.add(slab);
   }
   // Cable trays and coolant lines continue from intake to receiver banks.
-  b('cement', 0, -0.16, -9.75, 9, 0.32, 19.5);
-  b('cement', 0, 3.55, -10, 9, 0.4, 19);
-  b('cement', 0, 1.7, -19.25, 9, 3.4, 0.5);
+
   for (const s of [-1, 1]) {
-    b('cement', s * 2.27, 1.7, -5, 0.55, 3.4, 8);
-    b('cement', s * 4.5, 1.7, -14, 0.4, 3.4, 10);
-    b('cement', s * 3.2, 1.7, -9, 2.4, 3.4, 0.4);
     for (let i = 0; i < 4; i++)
       p(i === 0 ? 'red' : 'steel', s * (1.17 + i * 0.2), 2.95, -9.7, 0.086, 18.6, half);
     for (let j = 0; j < 9; j++) {
       b('dark', s * 1.48, 2.8, -1.6 - j * 2, 1.05, 0.08, 0.09);
-      if (j < 4) b('steel', s * 1.94, 1.51, -1.6 - j * 2, 0.14, 3.03, 0.16);
+      if (j === 0 || j === 3) b('steel', s * 1.94, 1.51, -1.6 - j * 2, 0.14, 3.03, 0.16);
     }
     for (let j = 0; j < 4; j++) {
       const z = -11.8 - j * 1.46;
@@ -281,11 +272,10 @@ export function build(scene, profile, ru, assets) {
   for (let i = 0; i < 13; i++)
     p(i === 6 ? 'red' : 'enamel', -1.08 + i * 0.18, 1.18, -17.83, 0.058, 0.15, half);
   detailing(scene, { add: b, pipe: p, mats }, plate, leaf);
+  const sectorUpdate = expand(scene, b, p, plate, mats);
   finish();
   const translate = (value) => signs.forEach((f) => f(value));
   translate(ru);
-  const marker = new T.Mesh(new T.RingGeometry(0.08, 0.098, 24), mats.lamp);
-  scene.add(marker);
   function update(phase, lift, spin, flicker, signal) {
     leaf.position.y = lift * 3.3;
     wheel.rotation.z = spin;
@@ -293,11 +283,6 @@ export function build(scene, profile, ru, assets) {
     spill.material.opacity = flicker ? 0.07 : 0.74;
     flood.intensity = flicker ? 1 : 21;
     receiver.intensity = signal ? 0.1 : 12;
-    marker.visible = phase < 4;
-    if (marker.visible) {
-      const [x, y, z] = stations[phase];
-      marker.position.set(x, y + ground(z) + 0.87, z + 0.18);
-    }
   }
-  return { update, translate };
+  return { update, translate, sectorUpdate };
 }

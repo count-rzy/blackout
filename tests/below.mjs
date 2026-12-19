@@ -14,6 +14,8 @@ try {
     viewport:
       review || process.argv.includes('--hd') ? { width: 1920, height: 1080 } : { width: 1280, height: 720 },
   });
+  if (process.argv.includes('--walk'))
+    await page.addInitScript(() => localStorage.setItem('relay.belowQuality', '0'));
   const errors = [];
   if (cinematic) await page.addInitScript(() => localStorage.setItem('relay.belowQuality', '2'));
   page.on('pageerror', (e) => {
@@ -45,9 +47,14 @@ try {
         (await response.text()) +
         `
       window.qa={get view(){return view},state,get mode(){return mode},get z(){return z},
+        player(){return {x,z,yaw,pitch,threat:enemy.stage}},doors:flags,panel(){return device},
+        sim(n){const draw=view.render;view.render=()=>{};cancelAnimationFrame(frame);while(n--&&panel.hidden){tick(last+50);cancelAnimationFrame(frame)}view.render=draw},
         advance(n){const draw=view.render;view.render=()=>{};cancelAnimationFrame(frame);while(n-- && panel.hidden){tick(last+50);cancelAnimationFrame(frame)}view.render=draw;draw()},
         aim(a,b){yaw=a;pitch=b},
-        pose(a,b,c,d){x=a;z=b;yaw=c;pitch=d;move(0);view.render()}
+        pose(a,b,c,d){x=a;z=b;yaw=c;pitch=d;Object.assign(walker,body(z));move(0);redraw();view.render()},
+        station(i){const [a,h,b]=stations[i];this.pose(a,b+1.42,0,-.19);if(target()!==i)throw Error('Target '+i+' got '+target());},
+        air(){return !walker.grounded},
+        contact(){Object.assign(enemy,{stage:'chase',x:x+.47,z,grace:0,seen:true,blind:0,angle:-Math.PI/2,goal:{x,z}})}
       };`,
     });
   });
@@ -57,14 +64,23 @@ try {
   await page.waitForFunction(() => window.qa, null, { timeout: 60000 });
   console.log('Ready ms', Date.now() - begin);
   await shot('menu');
+  if (process.argv.includes('--hard')) await page.selectOption('#difficulty', 'hardcore');
   await page.click('#start');
-  if (review) {
+  if (process.argv.includes('--walk')) {
+    const { traverse } = await import('./walk2.mjs');
+    await traverse(page, process.argv.includes('--hard'));
+  } else if (review) {
     await page.keyboard.press('Space');
     await page.waitForFunction(() => qa.mode === 'play');
     for (const [name, ...pose] of [
       ['wide', 0, 43, 0, -0.075],
       ['road', -0.9, 22, -0.22, -0.12],
       ['gate', -0.5, 5.8, 0, 0.09],
+      ['yard', -17, 22, 0.95, -0.12],
+      ['pump-bay', 20, 23, -0.49, -0.11],
+      ['services', 21, -3, 0, -0.03],
+      ['security', -18, -15, 0.16, -0.04],
+      ['vault', 15, -29, -0.54, -0.09],
     ]) {
       await page.evaluate((args) => qa.pose(...args), pose);
       await page.waitForTimeout(2200);
@@ -149,83 +165,73 @@ try {
       }
     }
   } else {
-    await page.evaluate(() => {
-      const advance = (n) => qa.advance(n);
-      const press = (code, n = 1) => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { code }));
-        advance(n);
-        window.dispatchEvent(new KeyboardEvent('keyup', { code }));
-      };
-      window.press = press;
-      advance(165);
-      if (qa.mode !== 'play') throw Error('intro');
-    });
+    const press = async (key) => page.keyboard.press(key);
     const advance = (n) => page.evaluate((n) => qa.advance(n), n);
-    const press = (code, n) => page.evaluate(([code, n]) => press(code, n), [code, n]);
-    const aim = (a, b) =>
-      page.evaluate(
-        ([a, b]) => {
-          qa.aim(a, b);
-          qa.advance(1);
-        },
-        [a, b],
-      );
-    const phase = async (n) => assert.equal(await page.evaluate(() => qa.state.phase), n);
-    await shot('overlook');
+    const pose = async (id) => page.evaluate((id) => qa.station(id), id);
+    const act = async (id, commands = []) => {
+      await pose(id);
+      await press('e');
+      for (const v of commands) await page.locator('#choices button').nth(v).click();
+      await advance(1);
+    };
+    await advance(165);
+    assert.equal(await page.evaluate(() => qa.mode), 'play');
+    await press('Space');
+    await advance(5);
+    assert.ok(await page.evaluate(() => qa.air()));
+    await advance(9);
+    await page.keyboard.down('w');
+    await advance(50);
+    await page.keyboard.up('w');
+    assert.ok(await page.evaluate(() => qa.z < 38));
     await press('Escape');
     await page.click('#lang');
     await page.click('#sound');
     await page.click('#start');
-    await page.evaluate(() => qa.advance(1));
-    await press('KeyW', 65);
-    await aim(0.94, -0.2);
-    await shot('board');
-    await press('KeyA', 1);
-    await aim(0, 0);
-    await press('KeyA', 12);
-    await aim(0.4, -0.2);
-    await press('KeyE');
-    await phase(1);
-    await aim(0, -0.1);
-    await press('KeyD', 13);
-    await press('KeyW', 202);
-    await shot('portal');
-    await press('KeyW', 24);
-    assert.ok(await page.evaluate(() => qa.z > 0.3));
-    await press('KeyS', 12);
-    await press('KeyD', 17);
-    await press('KeyE');
-    await phase(1);
-    await press('KeyA', 35);
-    await shot('switch');
-    await press('KeyE');
-    await phase(2);
-    await press('KeyD', 35);
-    await press('KeyE');
-    await phase(3);
-    await press('KeyA', 18);
-    await advance(38);
-    await aim(0, 0);
-    await press('KeyW', 41);
-    await shot('hall');
-    await press('KeyF');
-    await press('KeyW', 61);
-    await shot('room');
-    await press('KeyF');
-    await press('KeyW', 33);
-    await shot('receiver');
-    await press('KeyE');
-    await phase(4);
-    await advance(67);
-    await shot('archive');
-    await advance(100);
-    assert.equal(await page.evaluate(() => qa.mode), 'end');
-    await page.click('#start');
-    await page.waitForFunction(() => window.qa?.mode === 'menu');
-    await page.click('#start');
-    await page.keyboard.press('Space');
-    await page.waitForFunction(() => qa.mode === 'play');
-    await page.keyboard.press('Escape');
+    await advance(1);
+    for (const hard of [false, true]) {
+      if (hard) {
+        await page.reload();
+        await page.waitForFunction(() => window.qa, null, { timeout: 60000 });
+        await page.selectOption('#difficulty', 'hardcore');
+        await page.click('#start');
+        await press('Space');
+        await advance(2);
+      }
+      await act(0);
+      await act(2);
+      assert.equal(await page.evaluate(() => qa.state.gate), false);
+      await act(4, [2, 0, 1]);
+      await shot('mill');
+      await act(5, [1, 1, 1, 1, 2]);
+      await shot('pump');
+      await act(1, [hard ? 2 : 1]);
+      if (!hard) await act(2);
+      await advance(40);
+      await shot('open');
+      assert.ok(await page.evaluate(() => qa.state.gate || qa.state.drain));
+      await act(7);
+      await shot('log');
+      await act(6, [9, 4, 0, 6]);
+      assert.ok(await page.evaluate(() => qa.state.access));
+      await page.evaluate(() => qa.contact());
+      await advance(64);
+      assert.equal(await page.evaluate(() => qa.mode), 'death');
+      await shot('death');
+      await page.click('#start');
+      await advance(1);
+      assert.ok(await page.evaluate(() => qa.state.access && qa.z === -19));
+      await act(3, [1, 1, 1, 1, 1, 2]);
+      assert.equal(await page.evaluate(() => qa.mode), 'archive');
+      await advance(65);
+      await shot('archive');
+      await advance(100);
+      assert.equal(await page.evaluate(() => qa.mode), 'play');
+      await act(8);
+      assert.equal(await page.evaluate(() => qa.mode), 'end');
+      await shot('end');
+      console.log('PASS', hard ? 'Hardcore' : 'Easy', 'station poses, death, restore, escape');
+    }
     await page.click('a');
     await page.waitForSelector('#start:enabled');
   }
