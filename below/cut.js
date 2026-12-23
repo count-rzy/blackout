@@ -24,7 +24,9 @@ export function quarry(scene, assets, profile) {
     material.vertexColors = true;
     material.side = T.DoubleSide;
     const mesh = new T.Mesh(g, material);
-    mesh.receiveShadow = true;
+    // Let nearer opaque infrastructure populate depth before the pit walls.
+    mesh.renderOrder = 3;
+    mesh.receiveShadow = false;
     mesh.userData.exterior = true;
     scene.add(mesh);
   }
@@ -99,6 +101,8 @@ export function quarry(scene, assets, profile) {
     obj.position.set(x, y, z);
     obj.scale.setScalar(size);
     obj.rotation.y = yaw;
+    obj.userData.exterior = true;
+    if (template === assets.face) obj.renderOrder = 2;
     scene.add(obj);
     return obj;
   }
@@ -136,6 +140,7 @@ export function quarry(scene, assets, profile) {
     const blade = assets.grass[j].children[0],
       count = low ? 40 : 90;
     const mesh = new T.InstancedMesh(blade.geometry, blade.material, count);
+    mesh.userData.exterior = true;
     const m = new T.Object3D();
     for (let i = 0; i < count; i++) {
       const z = 3 + rand() * 40,

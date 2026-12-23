@@ -1,4 +1,5 @@
 import { expand } from './sectors.js';
+import { utilities } from './utilities.js';
 import { quarry } from './cut.js';
 import { detailing } from './industrial.js';
 import * as T from '../vendor/three.module.min.js';
@@ -40,6 +41,7 @@ export function build(scene, profile, ru, assets) {
       }),
     );
     sprite.position.set(x, y, z);
+    sprite.userData.interior = z < -1;
     sprite.scale.set(w, h, 1);
     scene.add(sprite);
     return sprite;
@@ -263,8 +265,6 @@ export function build(scene, profile, ru, assets) {
     b('steel', 0, 3.23, z, 1.85, 0.16, 0.45);
     b('strip', 0, 3.12, z, 1.66, 0.075, 0.29);
   }
-  bulb(0, 2.89, -4, 0xbdffed, 8, 7);
-  bulb(0, 2.89, -9, 0xff9944, 6, 6);
   const receiver = bulb(0, 2.89, -16, 0xbfeaff, 12, 8);
   b('steel', 0, 0.57, -18.5, 3, 1.14, 1.4);
   b('dark', 0, 1.61, -18.46, 2.7, 1.18, 1.14);
@@ -273,6 +273,7 @@ export function build(scene, profile, ru, assets) {
     p(i === 6 ? 'red' : 'enamel', -1.08 + i * 0.18, 1.18, -17.83, 0.058, 0.15, half);
   detailing(scene, { add: b, pipe: p, mats }, plate, leaf);
   const sectorUpdate = expand(scene, b, p, plate, mats);
+  utilities(b, p, plate, scatter, profile.shadow);
   finish();
   const translate = (value) => signs.forEach((f) => f(value));
   translate(ru);

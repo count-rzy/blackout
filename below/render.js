@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import { irradiance, illuminate } from './irradiance.js';
 
 export const profiles = [
   { shadow: 0, detail: 180 },
@@ -66,7 +67,7 @@ export function stage(canvas, profile, assets, display, shared) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(67, 1, 0.045, 440);
   scene.add(camera);
-  scene.fog = new T.FogExp2(0x465769, 0.0098);
+  scene.fog = new T.FogExp2(0x546575, 0.0086);
   scene.environment = assets.sky;
   const sky = new T.Mesh(
     new T.SphereGeometry(330, 40, 24),
@@ -125,10 +126,12 @@ export function stage(canvas, profile, assets, display, shared) {
   const forward = new T.Vector3(),
     lit = new Set();
   function render() {
-    const inside = T.MathUtils.smoothstep(-camera.position.z, -0.5, 2);
+    const inside = T.MathUtils.smoothstep(-camera.position.z, -0.8, 3.8);
+    scene.fog.density = 0.0086 - 0.005 * inside;
+    renderer.toneMappingExposure = 1.04 + 0.19 * inside;
     ambient.intensity = 0.44 - 0.27 * inside;
     key.intensity = 0.65 * (1 - inside);
-    const outside = camera.position.z > -1 || camera.getWorldDirection(forward).z > -0.72;
+    const outside = camera.position.z > -1 || (scene.userData.unsealed && camera.getWorldDirection(forward).z > -0.72);
     const showInside =
       camera.position.z < 1 || (scene.userData.unsealed && camera.getWorldDirection(forward).z < 0.72);
     for (const object of scene.children) {
@@ -145,7 +148,7 @@ export function stage(canvas, profile, assets, display, shared) {
     renderer.render(scene, camera);
   }
   function dispose(final = true) {
-    const resources = new Set([assets.sky, assets.pit, key.shadow]);
+    const resources = new Set([assets.sky, assets.pit, key.shadow, assets.site]);
     scene.traverse((o) => {
       if (!o.isMesh && !o.isSprite) return;
       resources.add(o.geometry);
@@ -157,6 +160,7 @@ export function stage(canvas, profile, assets, display, shared) {
     lit.clear();
     if (final) renderer.dispose();
   }
+  assets.profile = profile;
   return { scene, camera, torch, render, resize, dispose, renderer, assets };
 }
 
@@ -184,6 +188,9 @@ export function builder(scene, assets) {
 
   mats.wet.color.set(0x1a1c1f);
   mats.wet.roughness = 0.095;
+  assets.site = irradiance();
+  for (const type of ['road', 'cement', 'dark', 'steel', 'red', 'amber'])
+    illuminate(mats[type], assets.site, type === 'cement' ? assets.profile.shadow : 0);
   const batches = new Map(),
     cube = new T.BoxGeometry(),
     cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -224,6 +231,7 @@ export function builder(scene, assets) {
         g.setAttribute(k, new T.Float32BufferAttribute(b[k], k === 'uv' ? 2 : 3));
       g.setIndex(b.indices);
       const mesh = new T.Mesh(g, mats[b.type]);
+      if (b.type === 'road') mesh.renderOrder = 1;
       mesh.userData.exterior = b.type === 'rock' || b.type === 'road' || b.type === 'wet';
       g.computeBoundingBox();
       mesh.userData.interior = g.boundingBox.max.z < -1;

@@ -33,6 +33,11 @@ export function startAudio() {
   return ctx.resume();
 }
 
+// Optional location layers share pause, mute and the archive fade.
+export function ambienceBus() {
+  return bed;
+}
+
 export function ambience(time, indoors, powered, count, silent) {
   if (!wind) return;
   bed.gain.setTargetAtTime(silent ? 0.012 : 1, ctx.currentTime, silent ? 0.08 : 0.45);

@@ -81,6 +81,9 @@ try {
       ['services', 21, -3, 0, -0.03],
       ['security', -18, -15, 0.16, -0.04],
       ['vault', 15, -29, -0.54, -0.09],
+      ['receiver', 0.65, -10.2, 0.13, -0.03],
+      ['east-wing', 24.45, -14, 0.43, -0.09],
+      ['intake', 15.7, 6.8, -0.63, 0.17],
     ]) {
       await page.evaluate((args) => qa.pose(...args), pose);
       await page.waitForTimeout(2200);

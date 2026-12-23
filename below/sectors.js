@@ -158,10 +158,6 @@ export function expand(scene, b, p, plate, mats) {
   for (let j = 0; j < 10; j++) b('steel', -19, ground(28) + 1.8 + j, 27.5, 1.27, 0.08, 0.88);
   b('led', -19, ground(28) + 11.16, 27.5, 0.24, 0.32, 0.24);
   plate(0, 2.49, -8.72, 2.65, 0.37, '← G   /   H   /   F →', '← G   /   H   /   F →');
-  // A single light follows the nearest bank of fixtures without adding
-  // one light per rack. Use the same positions as the ceiling strips.
-  const serviceLight = new T.PointLight(0xb3d7dc, 0, 12, 1.65);
-  scene.add(serviceLight);
   for (const side of [-1, 1]) {
     for (const z of [-12, -25]) {
       plate(
@@ -184,13 +180,8 @@ export function expand(scene, b, p, plate, mats) {
     scene.add(mesh);
     return [key, mesh];
   });
-  return (flags, x, z) => {
+  return (flags) => {
     scene.userData.unsealed = flags.gate || flags.drain || flags.escape;
-    const bx = Math.abs(x) > 16 ? 21 : 10;
-    const bz = z > -10 ? -4 : z > -22 ? -16 : -30;
-    serviceLight.position.set(x < 0 ? -bx : bx, 2.97, bz);
-    serviceLight.intensity =
-      z < -1 ? Math.max(0, 1 - Math.abs(z - bz) / 8) * Math.min(1, Math.abs(x) / 6) * 23 : 0;
     for (const [key, mesh] of shutters) mesh.visible = !flags[key];
   };
 }

@@ -1,4 +1,6 @@
 import { figure } from './figure.js';
+import { mount } from './mount.js';
+import { soundscape } from './acoustics.js';
 import { createEnemy, think, noise, investigate } from './entity.js';
 import { act, checkpoint, fresh, goal, saves, safe } from './mission.js';
 import { feedback } from './feedback.js';
@@ -26,6 +28,8 @@ let view = stage(canvas, profiles[quality], await load(quality === 0), display);
 let { camera, torch } = view;
 let world = build(view.scene, profiles[quality], ru, view.assets);
 const walker = body();
+const harness = mount();
+const mix = soundscape();
 const state = fresh(),
   keys = new Set(),
   direction = new Vector3();
@@ -209,6 +213,7 @@ function restart(record) {
   yaw = 0;
   pitch = -0.075;
   Object.assign(walker, body(z));
+  harness.reset();
   walk = nextStep = signal = elapsed = until = deathTime = decoyAt = savedUntil = 0;
   motor = -1;
   lift = state.gate ? 1 : 0;
@@ -501,14 +506,14 @@ function move(dt) {
     r = key('KeyD') - key('KeyA'),
     run = key('ShiftLeft') || key('ShiftRight');
   const result = integrate(walker, x, z, yaw, f, r, run, dt, flags());
-  if (walker.grounded) walk += Math.hypot(x - result.x, z - result.z);
+  const dx = result.x - x, dz = result.z - z;
+  if (walker.grounded) walk += Math.hypot(dx, dz);
   ({ x, z } = result);
   if (result.landed || walk > nextStep) {
     step(z > 8 ? 'gravel' : z < 0 ? 'metal' : 'concrete', run, result.landed);
     nextStep = walk + (result.landed ? 0.62 : run ? 1.32 : 0.87);
   }
-  camera.position.set(x, walker.y + 1.62 + (reduced ? 0 : 0.027 * Math.sin(walk * 8)), z);
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  harness.follow(camera, x, z, walker, yaw, pitch, dx, dz, result.landed, elapsed, dt, reduced);
   if (z < 24 && motor < 0 && !state.mill) {
     motor = elapsed;
     cue('grind');
@@ -579,6 +584,7 @@ function tick(now) {
     }
   }
   ambience(elapsed, z < 0, state.mill, 0, mode === 'archive');
+  mix(x, z, yaw, state, elapsed);
   updateHud();
   hud(caption);
   world.update(
@@ -734,6 +740,19 @@ if (mobile) {
     });
 }
 $('mapTouch').onclick = () => journal();
+$('sound').onclick = () => {
+  sound = !sound;
+  soundOn(sound);
+  save('belowSound', sound ? 'on' : 'off');
+  copy();
+};
+$('lang').onclick = () => {
+  ru = !ru;
+  save('belowLanguage', ru ? 'ru' : 'en');
+  world.translate(ru);
+  copy();
+  view.render();
+};
 $('closePanel').onclick = () => closeDevice();
 $('difficulty').onchange = (e) => {
   level = e.target.value;

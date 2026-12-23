@@ -51,6 +51,17 @@ try {
     [...requested].reduce((n, p) => n + manifest[p].bytes, 0),
   );
   assert.equal((await probe()).quality, 0);
+  for (const [id, key] of [['sound', 'belowSound'], ['lang', 'belowLanguage']]) {
+    const button = page.locator('#' + id);
+    const original = await button.textContent();
+    await button.tap();
+    assert.notEqual(await button.textContent(), original);
+    const value = await page.evaluate((k) => localStorage.getItem('relay.' + k), key);
+    assert.ok(value);
+    await button.tap();
+    assert.equal(await button.textContent(), original);
+    assert.notEqual(await page.evaluate((k) => localStorage.getItem('relay.' + k), key), value);
+  }
   await page.tap('#start');
   await page.tap('#skip');
   await page.waitForFunction(() => probe().mode === 'play');
