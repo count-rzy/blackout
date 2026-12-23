@@ -16,7 +16,10 @@ let id = 0;
 async function send(method, params) {
   socket.send(JSON.stringify({ id: ++id, method, params }));
   while (true) {
-    const [message] = await once(socket, 'message', { signal: AbortSignal.timeout(30000) });
+    // The first shader compilation on the software GPU can stall DevTools
+    // longer than a normal frame. Preserve which command timed out.
+    const [message] = await once(socket, 'message', { signal: AbortSignal.timeout(150000) })
+      .catch(error => { throw new Error('CDP timeout: ' + method + ' ' + JSON.stringify(params), { cause: error }); });
     const response = JSON.parse(message.data);
     if (response.id !== id) continue;
     assert(!response.error, JSON.stringify(response.error));
@@ -28,7 +31,7 @@ async function evaluate(expression) {
   assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
   return result.result.value;
 }
-async function wait(expression, attempts = 60) {
+async function wait(expression, attempts = 180) {
   for (let i = 0; i < attempts; i++) {
     if (await evaluate(expression)) return;
     await delay(500);
@@ -70,17 +73,25 @@ try {
   if (process.argv[2] === 'resume') {
     // Disposable emulator only. The real victory trigger is tested in the
     // browser journeys. Here seed just the completion marker via CDP.
+    await tap('#ds-pause');
+    await wait('!document.querySelector("#menu").hidden');
     assert.equal(await evaluate('localStorage.getItem("relay.chapterOne.complete")'), null);
     await evaluate('localStorage.setItem("relay.chapterOne.complete","1")');
     await send('Page.navigate', { url: 'https://localhost/index.html' });
     await wait('document.querySelector("#chapterTwo:not([hidden])") !== null');
+    console.log('Chapter II visible in menu after reload');
     await evaluate('document.querySelector("#chapterTwo").scrollIntoView({block:"center"})');
     await tap('#chapterTwo');
-    await wait('location.pathname === "/below.html" && !!document.querySelector("#quality option") && !!document.querySelector("#start:enabled")', 240);
+    await wait('location.pathname === "/below.html" && !!document.getElementById("world")');
+    console.log('Chapter II page loaded, waiting for WebGL and controls');
+    await wait('!!document.querySelector("#start:enabled")', 300);
+    console.log(await evaluate('document.body.innerText'));
+    assert.ok(await evaluate('!!document.querySelector("#quality option")'));
     await evaluate('document.querySelector("#start").scrollIntoView({block:"center"})');
     await tap('#start');
     await wait('!document.querySelector("#touch").hidden');
-    await evaluate('document.getElementById("skip").click()');
+    console.log('Chapter II started, touch controls enabled');
+    await evaluate('if (!document.getElementById("skip").hidden) document.getElementById("skip").click()');
     await wait('!document.querySelector("#actions").hidden');
     await tap('#crouch');
     await wait('document.querySelector("#crouch").getAttribute("aria-pressed") === "true"');

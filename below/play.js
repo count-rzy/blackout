@@ -78,8 +78,8 @@ function copy() {
   $('help').style.whiteSpace = 'pre-line';
   $('quality').replaceChildren(
     ...(ru
-      ? ['Низкое · мобильное', 'Баланс', 'Высокое · кино']
-      : ['Low · Mobile', 'Balanced', 'High · Cinematic']
+      ? [mobile ? 'Низкое' : 'Низкое · мобильное', 'Баланс', 'Высокое · кино']
+      : [mobile ? 'Low' : 'Low · Mobile', 'Balanced', 'High · Cinematic']
     ).map((label, i) => new Option(label, i, false, i === quality)),
   );
   $('level').textContent = t('Graphics', 'Графика') + ' ';
