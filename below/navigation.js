@@ -1,12 +1,15 @@
-import { clear } from './route.js';
+import { clear, stations } from './route.js';
 import { floor } from './movement.js';
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function line(a, b, flags) {
   const n = Math.ceil(dist(a, b) / 0.15) || 1;
+  let previous = floor(a.x, a.z);
   for (let i = 1; i <= n; i++) {
     const x = a.x + ((b.x - a.x) * i) / n,
       z = a.z + ((b.z - a.z) * i) / n;
-    if (!clear(x, z, flags) || floor(x, z) - floor(x, z - 0.001) > 0.22) return false;
+    const height = floor(x, z);
+    if (!clear(x, z, flags) || height - previous > 0.22) return false;
+    previous = height;
   }
   return true;
 }
@@ -78,4 +81,19 @@ export function path(a, b, flags) {
   const route = [{ x: b.x, z: b.z }];
   for (let k = end; k !== -1; k = parent[k]) route.push(point(k));
   return route.reverse();
+}
+
+// Point at the farthest safe waypoint before the next turn. Walking to
+// the cabinet centre would put the player inside its collision volume.
+export function guidance(player, id, flags) {
+  const [x, , z] = stations[id], front = { x, z: z + 1.36 };
+  if (dist(player, front) < 1.05 && player.z > z && line(player, front, flags))
+    return { x, z, near: true, distance: 0 };
+  const route = path(player, front, flags);
+  if (!route.length) return null;
+  let index = route.length - 1;
+  while (index && !line(player, route[index], flags)) index--;
+  let distance = dist(player, route[index]);
+  for (let i = index + 1; i < route.length; i++) distance += dist(route[i - 1], route[i]);
+  return { ...route[index], distance: Math.ceil(distance), near: false };
 }

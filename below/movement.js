@@ -1,16 +1,17 @@
 import { steps } from './layout.js';
 import { clear, ground } from './route.js';
 export function body(z = 43) {
-  return { y: ground(z), vx: 0, vz: 0, vy: 0, grounded: true };
+  return { y: ground(z), vx: 0, vz: 0, vy: 0, grounded: true, crouched: false, drop: 0 };
 }
 export function jump(b) {
-  if (!b.grounded) return false;
+  if (!b.grounded || b.crouched) return false;
   b.grounded = false;
   b.vy = 4.7;
   return true;
 }
 export function integrate(b, x, z, yaw, f, r, run, dt, doors) {
-  const speed = (run ? 4.5 : 2.3) / (Math.hypot(f, r) || 1);
+  const speed = (b.crouched ? 1.25 : run ? 4.5 : 2.3) / (Math.hypot(f, r) || 1);
+  b.drop += ((b.crouched ? 0.55 : 0) - b.drop) * (1 - Math.exp(-14 * dt));
   const vx = (r * Math.cos(yaw) - f * Math.sin(yaw)) * speed;
   const vz = (-f * Math.cos(yaw) - r * Math.sin(yaw)) * speed;
   if (b.grounded || (b.vy === 4.7 && (f || r)) || (!b.vx && !b.vz)) {

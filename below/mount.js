@@ -8,7 +8,7 @@ export function mount() {
   }
   reset();
   function follow(camera, x, z, walker, yaw, pitch, dx, dz, landed, time, dt, reduced) {
-    const y = walker.y + 1.62;
+    const y = walker.y + 1.62 - (walker.drop || 0);
     if (!dt || reduced) {
       reset();
       camera.position.set(x, y, z);

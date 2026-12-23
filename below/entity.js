@@ -1,34 +1,10 @@
 import { clear, visible } from './route.js';
 import { path, dist, line } from './navigation.js';
+
+export const volume = { walk: 10, run: 70, jump: 50, use: 80, switch: 90, alarm: 100 };
 export const rules = {
-  easy: {
-    range: 17,
-    cos: Math.cos(Math.PI / 4),
-    sense: 1.5,
-    ear: 0.8,
-    warning: 1.4,
-    speed: 4,
-    walk: 1.3,
-    investigate: 2.1,
-    memory: 1.8,
-    search: 9,
-    hold: 0.45,
-    grace: 6,
-  },
-  hardcore: {
-    range: 25,
-    cos: Math.cos((56 * Math.PI) / 180),
-    sense: 0.85,
-    ear: 1.15,
-    warning: 0.85,
-    speed: 4.65,
-    walk: 1.6,
-    investigate: 2.6,
-    memory: 3,
-    search: 18,
-    hold: 0.25,
-    grace: 3,
-  },
+  easy: { radius: 32, repeat: 4, memory: 2.4, search: 9, speed: 4, walk: 1.3, investigate: 2.1, hold: 0.42, grace: 6 },
+  hardcore: { radius: 42, repeat: 6, memory: 3.4, search: 16, speed: 4.65, walk: 1.6, investigate: 2.6, hold: 0.26, grace: 3 },
 };
 const patrol = [
   [0, 25],
@@ -43,60 +19,49 @@ const patrol = [
   [0, -12],
 ].map(([x, z]) => ({ x, z }));
 const copy = ({ x, z }) => ({ x, z });
-export function createEnemy(mode, player, flags, active = false) {
-  const spawn =
-    patrol.find((p) => dist(p, player) > 24 && path(p, player, flags).length && !visible(p, player, flags)) ||
-    patrol.find((p) => dist(p, player) > 24 && path(p, player, flags).length) ||
-    patrol[0];
+
+export function createEnemy(mode, player, flags) {
+  const index = patrol.findIndex(p => dist(p, player) > 24 && path(p, player, flags).length);
+  const spawn = patrol[index < 0 ? 0 : index];
   return {
-    ...spawn,
-    mode,
-    angle: 0,
-    stage: active ? 'patrol' : 'dormant',
-    age: 0,
-    detect: 0,
-    blind: 0,
-    grace: rules[mode].grace,
-    route: [],
-    repath: 0,
-    scan: 0,
-    seen: false,
-    index: 0,
-    goal: null,
-    noise: null,
-    hold: 0,
+    ...spawn, mode, stage: 'patrol', age: 0, angle: 0, grace: rules[mode].grace,
+    index: index + 1, route: [], goal: null, repath: 0, hold: 0,
+    last: null, silence: Infinity, sweep: 0, stride: 0,
   };
 }
-export function noise(e, source, radius, flags) {
-  if (['chase', 'grab', 'dead', 'dormant', 'alert'].includes(e.stage)) return;
-  if (dist(e, source) > radius * rules[e.mode].ear) return;
-  const route = path(e, source, flags);
-  if (!route.length) return;
-  let length = 0,
-    prev = e;
-  for (const p of route) {
-    length += dist(prev, p);
-    prev = p;
-  }
-  if (length <= radius * rules[e.mode].ear && (!e.noise || e.noise.power < radius))
-    e.noise = { ...copy(source), power: radius };
-}
+
 function change(e, stage, goal = null) {
+  if (stage !== e.stage) e.age = 0;
   e.stage = stage;
-  e.age = 0;
   e.goal = goal;
   e.route = [];
   e.repath = 0;
-  e.hold = 0;
-  e.noise = null;
-  if (stage === 'search') {
-    e.detect = 0;
-    e.sweep = 0;
+  if (stage === 'search') e.sweep = 0;
+}
+
+// A sound is a single impulse, never a live reference to its emitter.
+// Solid doors block propagation. Around corners use the reachable route length.
+export function noise(e, source, percent, flags) {
+  if (e.stage === 'dead' || !(percent > 0)) return false;
+  const r = rules[e.mode], radius = r.radius * Math.min(percent, 100) / 100;
+  if (dist(e, source) > radius) return false;
+  if (!line(e, source, flags)) {
+    const route = path(e, source, flags);
+    if (!route.length) return false;
+    let length = 0, prev = e;
+    for (const point of route) {
+      length += dist(prev, point);
+      if (length > radius) return false;
+      prev = point;
+    }
   }
+  const repeat = e.silence <= r.repeat;
+  e.silence = 0;
+  e.last = copy(source);
+  change(e, repeat ? 'hunt' : 'investigate', copy(e.last));
+  return true;
 }
-export function investigate(e, source) {
-  if (!['chase', 'grab', 'alert'].includes(e.stage)) change(e, 'investigate', copy(source));
-}
+
 function travel(e, dt, flags, speed) {
   if (!e.goal) return;
   e.repath -= dt;
@@ -121,89 +86,52 @@ function travel(e, dt, flags, speed) {
       break;
     }
     e.angle = Math.atan2(x - e.x, z - e.z);
+    e.stride += delta;
     e.x = x;
     e.z = z;
     budget -= delta;
   }
 }
-export function think(e, p, dt, flags) {
-  const r = rules[e.mode];
-  if (e.stage === 'dormant' || e.stage === 'dead') return;
-  e.age += dt;
-  e.grace = Math.max(0, e.grace - dt);
-  e.scan -= dt;
-  const d = dist(e, p);
-  const contact = () => !e.grace && d < 0.85 && visible(e, p, flags) && line(e, p, flags);
-  if (e.stage === 'grab') {
-    if (!contact()) {
-      change(e, 'chase', copy(e.last || e));
+
+function patrolNext(e, flags) {
+  for (let i = 0; i < patrol.length; i++) {
+    const target = patrol[e.index++ % patrol.length];
+    if (dist(e, target) > 2 && path(e, target, flags).length) {
+      change(e, 'patrol', target);
       return;
     }
+  }
+}
+
+export function think(e, p, dt, flags) {
+  if (e.stage === 'dead') return;
+  const r = rules[e.mode];
+  e.age += dt;
+  e.silence += dt;
+  e.grace = Math.max(0, e.grace - dt);
+  // Only physical contact tests the current player coordinates. No sight cone.
+  if (!e.grace && dist(e, p) < 0.82 && visible(e, p, flags) && line(e, p, flags)) {
     e.hold += dt;
     if (e.hold >= r.hold) change(e, 'dead');
     return;
   }
-  if (e.scan <= 0) {
-    const interval = d < 30 ? 0.1 : 0.25;
-    e.scan = interval;
-    const forward = ((p.x - e.x) * Math.sin(e.angle) + (p.z - e.z) * Math.cos(e.angle)) / (d || 1);
-    e.seen = d <= r.range && (d < 1.5 || forward >= r.cos || e.stage === 'chase') && visible(e, p, flags);
-    if (e.seen) {
-      e.last = copy(p);
-      e.blind = 0;
-      const beam =
-        p.light && ((p.x - e.x) * Math.sin(p.yaw) + (p.z - e.z) * Math.cos(p.yaw)) / (d || 1) > 0.92;
-      e.detect = Math.min(
-        1,
-        e.detect + (interval / r.sense) * (beam ? 1.4 : p.z < 0 ? 0.55 : 1) * (d > r.range / 2 ? 0.65 : 1),
-      );
-    } else {
-      e.detect = Math.max(0, e.detect - interval * 0.8);
-      e.blind += interval;
-    }
-    if (e.stage === 'chase') {
-      if (e.seen) e.goal = copy(e.last);
-      else if (e.blind >= r.memory) change(e, 'search', copy(e.last || e));
-    } else if (e.stage !== 'alert') {
-      if (e.seen && e.detect >= 1 && !e.grace) change(e, 'alert', copy(e.last));
-      else if (e.noise || (e.seen && e.detect >= 0.35)) change(e, 'investigate', copy(e.noise || e.last));
-    }
-  }
-  if (e.stage === 'alert') {
-    e.angle = Math.atan2(e.last.x - e.x, e.last.z - e.z);
-    if (e.age >= r.warning) change(e, e.seen ? 'chase' : 'search', copy(e.last));
-    return;
-  }
-  if (e.stage === 'chase') {
-    if (contact()) {
-      change(e, 'grab');
-      return;
-    }
-    travel(e, dt, flags, r.speed);
-    return;
-  }
-  const arrived = !e.goal || dist(e, e.goal) < 0.25;
-  if (e.stage === 'investigate' && (arrived || e.age > 45)) change(e, 'search', copy(e.goal || e));
+  e.hold = 0;
+  const arrived = !e.goal || dist(e, e.goal) < 0.22;
+  if (e.stage === 'hunt' && (arrived || e.silence >= r.memory))
+    change(e, 'search', copy(e.last));
+  if (e.stage === 'investigate' && (arrived || e.age > 35))
+    change(e, 'search', copy(e.last));
   if (e.stage === 'search') {
-    if (e.age >= r.search) change(e, 'return');
-    else if (!e.goal || dist(e, e.goal) < 0.35 || (!e.route.length && e.repath <= 0 && e.age > 0.45)) {
-      const a = 2.4 * ++e.sweep;
-      const next = { x: e.x + Math.sin(a) * 4, z: e.z + Math.cos(a) * 4 };
-      e.goal = clear(next.x, next.z, flags) ? next : null;
+    if (e.age >= r.search) patrolNext(e, flags);
+    else if (!e.goal || dist(e, e.goal) < 0.28 || (!e.route.length && e.repath <= 0 && e.age > 0.5)) {
+      const angle = ++e.sweep * 2.4, radius = 2 + (e.sweep % 3);
+      const q = { x: e.last.x + Math.sin(angle) * radius, z: e.last.z + Math.cos(angle) * radius };
+      e.goal = clear(q.x, q.z, flags) && line(e.last, q, flags) ? q : null;
       e.repath = 0;
-      e.angle += dt * 3;
     }
+  } else if (e.stage === 'patrol' && (arrived || e.age > 34)) {
+    patrolNext(e, flags);
+    e.age = 0;
   }
-  if (e.stage === 'return' || e.stage === 'patrol') {
-    if (arrived || e.age > 34) {
-      for (let i = 0; i < patrol.length; i++) {
-        const goal = patrol[e.index++ % patrol.length];
-        if (dist(e, goal) > 2 && path(e, goal, flags).length) {
-          change(e, 'patrol', goal);
-          break;
-        }
-      }
-    }
-  }
-  travel(e, dt, flags, e.stage === 'investigate' ? (flags.escape ? r.speed : r.investigate) : r.walk);
+  travel(e, dt, flags, e.stage === 'hunt' ? r.speed : e.stage === 'investigate' ? r.investigate : r.walk);
 }

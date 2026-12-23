@@ -220,6 +220,7 @@ await session(async page => {
   assert.equal(caught.cause,'rear');
   assert.ok(caught.attack.contactTime > 0);
   console.log('PASS both death paths and difficulty locks, settings, audio gate, fullscreen, pause and restart');
+  assert.equal(await page.evaluate(() => localStorage.getItem('relay.chapterOne.complete')), null);
   if (!full) return;
   await click('ru');
   for (const hard of [true,false]) {
@@ -276,13 +277,18 @@ await session(async page => {
     assert.ok((await page.locator('#reader p').textContent()).includes(config.times[3]));
     await run(['input','E']);
     assert.equal((await read()).mode,'sending');
+    assert.ok(!await page.isVisible('#chapterTwo'));
     await run(['tick',270]);
     assert.equal((await read()).mode,'end');
+    assert.ok(await page.isVisible('#chapterTwo'));
+    assert.equal(await page.evaluate(() => localStorage.getItem('relay.chapterOne.complete')), '1');
     assert.match(await page.locator('#caption').textContent(),/СИГНАЛ ОТПРАВЛЕН/);
     if (hard) {
       await click('start');
       assert.ok(await page.isVisible('#broadcast'));
       await click('options');
+      assert.ok(await page.isVisible('#chapterTwo'));
+      await page.evaluate(() => localStorage.removeItem('relay.chapterOne.complete'));
     } else await reset();
     console.log('PASS transmission and replay');
   }

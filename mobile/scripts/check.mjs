@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 const out = resolve('www');
 for (const p of ['index.html', 'LICENSE', 'NOTICE', 'vendor/LICENSE', 'style.css', 'src/main.js', 'src/display.js',
@@ -13,9 +14,18 @@ for (const key of ['KeyW', 'KeyE', 'KeyQ', 'Space', 'Escape'])
   if (!controls.includes(key)) throw new Error('Missing touch binding: ' + key);
 if (!code.includes("dead-signal:look") || !code.includes("dead-signal:flash"))
   throw new Error('Android event handlers missing');
-for (const name of ['director', 'difficulty', 'events', 'player', 'audio', 'listener']) {
+for (const name of ['director', 'difficulty', 'events', 'player', 'audio', 'listener', 'chapters', 'menu']) {
   const file = 'src/' + name + '.js';
   if (!readFileSync(resolve(out, file)).equals(readFileSync(resolve('..', file))))
     throw Error('Android must use the shared gameplay module: ' + file);
 }
-console.log('MOBILE-02 staging smoke checks passed.');
+for (const file of ['below.html', ...readdirSync('../below').filter(n => n.endsWith('.js')).map(n => 'below/' + n)]) {
+  if (!readFileSync(resolve(out, file)).equals(readFileSync(resolve('..', file))))
+    throw Error('Chapter II missing or modified: ' + file);
+}
+const manifest = JSON.parse(readFileSync('../below/manifest.json'));
+for (const [file, entry] of Object.entries(manifest)) {
+  const bytes = readFileSync(resolve(out, 'below/assets', file));
+  if (createHash('sha256').update(bytes).digest('hex') !== entry.sha256) throw Error(file);
+}
+console.log('Both chapters staged with', Object.keys(manifest).length, 'verified quarry assets.');

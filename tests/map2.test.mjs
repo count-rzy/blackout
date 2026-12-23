@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { path } from '../below/navigation.js';
+import { path, guidance, line } from '../below/navigation.js';
 import { clear, stations, visible } from '../below/route.js';
+test('guidance follows open passages and targets the front of equipment', () => {
+  for (const [p, id, flags] of [
+    [{ x: 0, z: 43 }, 4, {}],
+    [{ x: 0, z: 4 }, 7, { drain: true }],
+    [{ x: 0, z: 4 }, 7, { gate: true }],
+    [{ x: 18, z: -32 }, 6, { gate: true }],
+  ]) {
+    const guide = guidance(p, id, flags);
+    assert.ok(guide && !guide.near && line(p, guide, flags));
+    const [x, , z] = stations[id];
+    assert.ok(guidance({ x, z: z + 1.4 }, id, flags).near);
+  }
+  assert.equal(guidance({ x: 0, z: 4 }, 7, {}), null);
+});
 test('both entrances, sealed sectors and both archive exits', () => {
   const spawn = { x: 0, z: 43 };
   for (const [flags, ids] of [

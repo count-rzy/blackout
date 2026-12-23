@@ -115,6 +115,7 @@ export async function load(low) {
     model(low, 'old_military_compressor'),
     model(low, 'grass_bermuda_01'),
   ]);
+  pit.wrapT = T.ClampToEdgeWrapping;
   const sky = hdr || new T.CanvasTexture(document.createElement('canvas'));
   if (low) {
     sky.image.width = 512;

@@ -29,6 +29,7 @@ try {
     }
   });
   await page.addInitScript(() => {
+    localStorage.setItem('relay.chapterOne.complete', '1');
     let locked;
     Object.defineProperty(document, 'pointerLockElement', { get: () => locked });
     Element.prototype.requestPointerLock = async function () {
@@ -51,10 +52,10 @@ try {
         sim(n){const draw=view.render;view.render=()=>{};cancelAnimationFrame(frame);while(n--&&panel.hidden){tick(last+50);cancelAnimationFrame(frame)}view.render=draw},
         advance(n){const draw=view.render;view.render=()=>{};cancelAnimationFrame(frame);while(n-- && panel.hidden){tick(last+50);cancelAnimationFrame(frame)}view.render=draw;draw()},
         aim(a,b){yaw=a;pitch=b},
-        pose(a,b,c,d){x=a;z=b;yaw=c;pitch=d;Object.assign(walker,body(z));move(0);redraw();view.render()},
+        pose(a,b,c,d){x=a;z=b;yaw=c;pitch=d;Object.assign(walker,body(z));move(0);guideTime=0;updateHud();redraw();view.render()},
         station(i){const [a,h,b]=stations[i];this.pose(a,b+1.42,0,-.19);if(target()!==i)throw Error('Target '+i+' got '+target());},
         air(){return !walker.grounded},
-        contact(){Object.assign(enemy,{stage:'chase',x:x+.47,z,grace:0,seen:true,blind:0,angle:-Math.PI/2,goal:{x,z}})}
+        contact(){Object.assign(enemy,{stage:'hunt',x:x+.47,z,grace:0,last:{x,z},silence:0,angle:-Math.PI/2,goal:{x,z}})}
       };`,
     });
   });
@@ -69,6 +70,29 @@ try {
   if (process.argv.includes('--walk')) {
     const { traverse } = await import('./walk2.mjs');
     await traverse(page, process.argv.includes('--hard'));
+  } else if (process.argv.includes('--inspect')) {
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => qa.mode === 'play');
+    await page.evaluate(() => {
+      qa.sim(1);
+      Object.assign(qa.state, { gate: true, drain: true, mill: true, pump: true });
+      qa.sim(45);
+    });
+    for (const [label, ...pose] of [
+      ['portal', 0, 8, 0, 0.24],
+      ['crossing', -1, 23, 1.57, -0.11],
+      ['tower', -16, 28, -2.48, 0.02],
+      ['ramp', 16, 27, 2.22, 0],
+      ['drain', 21, -4, Math.PI, 0],
+      ['shutter', 0, -5, 0, 0],
+      ['sign', 18, -7, 0, 0],
+      ['back', 0, 44, Math.PI, -0.05],
+      ['sky', 0, 43, 0, 1.42],
+      ['spawn', 0, 43, 0, -0.075],
+    ]) {
+      await page.evaluate((args) => qa.pose(...args), pose);
+      await shot((process.argv.includes('--before') ? 'old-' : 'check-') + label);
+    }
   } else if (review) {
     await page.keyboard.press('Space');
     await page.waitForFunction(() => qa.mode === 'play');

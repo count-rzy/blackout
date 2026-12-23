@@ -1,5 +1,6 @@
 import { language, switchLanguage, t } from './locale.js';
 import { normal, hardcore } from './difficulty.js';
+import { chapterTwoOpen } from './chapters.js';
 import { resetAudio, soundOn, checkAudio, audioReady } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -7,6 +8,7 @@ const $ = id => document.getElementById(id);
 export function menus(screen, { begin, home, refreshWorld, objective }) {
   const settings = $('settings'), broadcast = $('broadcast'), start = $('start');
   let page = 'intro', selected = normal, muted = false, status = '', attempt = 0;
+  let storage;
 
   function render() {
     const intro = page === 'intro', hard = selected === hardcore;
@@ -17,6 +19,11 @@ export function menus(screen, { begin, home, refreshWorld, objective }) {
     document.querySelector('article').hidden = gate || !settings.hidden;
     $('modes').hidden = !intro;
     $('home').hidden = intro || page === 'paused';
+    const open = chapterTwoOpen();
+    $('chapterTwo').hidden = !open || (!intro && page !== 'end');
+    $('chapterTwo').textContent = t('chapterTwo');
+    $('chapterHint').hidden = !(intro && !open) && !(page === 'end' && storage !== 'localStorage');
+    $('chapterHint').textContent = t(intro ? 'unlockHint' : open ? 'sessionUnlock' : 'storageError');
     $('options').textContent = t(gate ? 'home' : settings.hidden ? 'settings' : 'back');
     for (const id of ['ru', 'en']) $(id).setAttribute('aria-pressed', String(language === id));
     for (const level of [normal, hardcore]) {
@@ -40,7 +47,8 @@ export function menus(screen, { begin, home, refreshWorld, objective }) {
     }
     screen.refresh();
   }
-  function show(next) {
+  function show(next, saved) {
+    if (next === 'end') storage = saved;
     page = next;
     settings.hidden = true;
     render();
@@ -70,6 +78,13 @@ export function menus(screen, { begin, home, refreshWorld, objective }) {
     show('intro');
   }
   $('home').onclick = goHome;
+  $('chapterTwo').onclick = () => {
+    if (!settings.hidden || $('menu').hidden || !['intro', 'end'].includes(page)) return;
+    if (chapterTwoOpen()) location.assign('./below.html');
+    else render();
+  };
+  window.addEventListener('pageshow', () => { if (!$('menu').hidden) render(); });
+  window.addEventListener('storage', () => { if (!$('menu').hidden) render(); });
   $('options').onclick = () => {
     if (page === 'broadcast') return goHome();
     settings.hidden = !settings.hidden;

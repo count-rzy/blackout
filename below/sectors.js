@@ -6,21 +6,23 @@ export function expand(scene, b, p, plate, mats) {
   const slope = -Math.atan(0.155),
     half = Math.PI / 2;
   for (const s of [-1, 1]) {
-    b('road', s * 18, -0.21, 4, 22, 0.42, 8);
+    b('road', s * 17.75, -0.21, 4, 22.5, 0.42, 8);
     b('road', s * 17.75, ground(20) - 0.21, 20.032, 22.5, 0.425, 24.29, slope);
     b('steel', s * 17.73, 0.018, 8, 22.56, 0.045, 0.28, slope / 2);
     b('cement', s * 29.25, 0.54, 4, 0.5, 1.12, 8);
     b('cement', s * 29.25, ground(20) + 0.48, 20, 0.5, 1.16, 24.38, slope);
     b('cement', s * 17.62, ground(32) + 0.43, 32.15, 23.15, 1.04, 0.4);
+    b('cement', s * 17.75, ground(32) - 4.6, 31.89, 22.5, 8.6, 0.5);
     b('cement', s * 16.5, 3.99, -0.5, 20, 1.2, 1.5);
     b('cement', s * 27.55, 1.75, -0.6, 3.1, 3.5, 1.2);
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 7; j++) {
       const z = 3 + j * 4;
       p('steel', s * 28.92, ground(z) + 1.25, z, 0.058, 2.5);
       b('lamp', s * 28.92, ground(z) + 2.5, z, 0.25, 0.18, 0.25);
     }
     for (let j = 0; j < 8; j++) {
       const x = s * (8.4 + j * 2.7);
+      if (Math.abs(x) > 19.5 && Math.abs(x) < 23) continue;
       b('dark', x, 1.62, -0.11, 0.15, 3.3, 0.24);
     }
     for (const x of [8.3, 12, 21]) {
@@ -157,7 +159,9 @@ export function expand(scene, b, p, plate, mats) {
   }
   for (let j = 0; j < 10; j++) b('steel', -19, ground(28) + 1.8 + j, 27.5, 1.27, 0.08, 0.88);
   b('led', -19, ground(28) + 11.16, 27.5, 0.24, 0.32, 0.24);
-  plate(0, 2.49, -8.72, 2.65, 0.37, '← G   /   H   /   F →', '← G   /   H   /   F →');
+  b('dark', 0, 2.91, -7.66, 2.75, 0.45, 0.11);
+  for (const s of [-1, 1]) p('steel', s * 0.86, 3.23, -7.66, 0.026, 0.32);
+  plate(0, 2.91, -7.59, 2.65, 0.37, '← G   /   H   /   F →', '← G   /   H   /   F →');
   for (const side of [-1, 1]) {
     for (const z of [-12, -25]) {
       plate(

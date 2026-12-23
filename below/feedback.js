@@ -3,15 +3,15 @@ export function feedback(s, t) {
   const easy = s.level === 'easy';
   const goals = {
     both: t(
-      'Isolate the mill west (C) and set the east pump (D)',
-      'Отключить мельницу на западе (C) и настроить насос на востоке (D)',
+      'C · Isolate the mill and D · Set the pump',
+      'C · Отключите мельницу и D · Настройте насос',
     ),
     mill: t('C · Isolate mill west of the road', 'C · Отключить мельницу слева от спуска'),
     pump: t('D · Adjust the pump east of the road', 'D · Настроить насос справа от спуска'),
     feed: t('01 · Select one feeder at the main gate', '01 · Выбрать линию питания у главного шлюза'),
     lift: t('02 · Lift the gate', '02 · Поднять шлюз'),
     record: t(
-      'F · Find the shift recorder in the southeast archive bay',
+      'F · Find the shift recorder in the far east bay',
       'F · Найти регистратор в дальнем восточном зале',
     ),
     security: t('G · Unlock the archive at west security', 'G · Открыть архив на западном посту охраны'),
@@ -53,6 +53,10 @@ export function feedback(s, t) {
       'Проверить сирену',
     ],
   );
+  if (s.mill) names[4] = t('C · Mill isolated', 'C · Мельница отключена');
+  if (s.pump) names[5] = t('D · Pressure stable', 'D · Давление в норме');
+  if (s.gate) names[2] = t('02 · Gate open', '02 · Шлюз открыт');
+  if (s.access) names[6] = t('G · Archive unlocked', 'G · Архив открыт');
   const note = t(
     '40 A bus. Isolate MILL first. Cut the third contact, then the first, then the second. Pump rated 2.2 bar.',
     'Шина 40 А. Снять нагрузку мельницы. Разомкнуть третий контакт, затем первый и второй. Насос рассчитан на 2,2 бар.',
@@ -100,9 +104,8 @@ export function feedback(s, t) {
       'Оно слышало передачу. Западный выход или сток F.',
     ),
     search: t('[Footsteps stop. It is searching.]', '[Шаги стихли. Оно ищет.]'),
-    alert: t('[Two clicks. Break line of sight!]', '[Два щелчка. Скройтесь из виду!]'),
-    chase: t('[Scraping close behind]', '[Скрежет совсем рядом]'),
-    investigate: t('[A second set of steps]', '[Чужие шаги]'),
+    investigate: t('It heard you. Crouch and move away.', 'Он услышал шум. Присядьте и отойдите.'),
+    hunt: t('Hunt · leave the noise quietly', 'Охота · тихо уйдите от источника шума'),
     reset: t('Reset.', 'Сброс.'),
     click: '',
   };
@@ -157,6 +160,11 @@ export function feedback(s, t) {
     }
   }
   const hint = {
+    both: t('Use the gaps in the roadside barriers. C left, D right.',
+      'Идите до разрывов в ограде. C слева, D справа.'),
+    mill: t('Cross the road through the barrier gap', 'Через разрыв в ограде перейдите дорогу'),
+    pump: t('Cross the road through the barrier gap', 'Через разрыв в ограде перейдите дорогу'),
+    feed: t('Gate → use 02 next. Drain → enter at F.', 'Шлюз → затем щит 02. Сток → вход F.'),
     record: s.drain
       ? t(
           'East drain → follow red pipes to the rear wall',
@@ -177,8 +185,12 @@ export function feedback(s, t) {
     names,
     messages,
     panel,
-    objective: goals[current],
-    hint,
+    objective: !s.read && current === 'both'
+      ? t('Read the outage board on your left', 'Прочтите табличку слева на спуске')
+      : goals[current],
+    hint: !s.read && current === 'both'
+      ? t('Walk up, aim the dot at it and press E', 'Подойдите, наведите точку на табличку и нажмите E')
+      : hint,
     journal: [s.read ? note : '', s.record ? record : ''].filter(Boolean).join('\n'),
   };
 }

@@ -82,8 +82,13 @@ export function stage(canvas, profile, assets, display, shared) {
         vec3 d=normalize(dir);
         vec2 coord=equirectUv(d);
         coord.x-=.071;
-        coord.y=.501+(coord.y-.5)*.77;
-        vec3 c=texture2D(pit,coord).rgb;
+        // Preserve the quarry horizon but sample the actual pole overhead.
+        coord.y=mix(.501+(coord.y-.5)*.77,coord.y,smoothstep(.55,.985,d.y));
+        vec2 dx=dFdx(coord),dy=dFdy(coord);
+        dx.x-=floor(dx.x+.5);
+        dy.x-=floor(dy.x+.5);
+        vec3 c=textureGrad(pit,coord,dx,dy).rgb;
+        c=mix(c,texture2D(pit,vec2(.5,.999)).rgb,smoothstep(.986,1.,d.y));
         float h=smoothstep(.06,.61,d.y);
         vec3 haze=vec3(.074,.092,.126);
         vec3 daylight=mix(vec3(.25,.29,.36),vec3(.054,.091,.155),h);

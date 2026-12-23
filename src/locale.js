@@ -1,5 +1,9 @@
 // English and Russian are paired here, including the text painted on equipment.
 export const messages = {
+  "chapterTwo": ["Chapter II  /  Below the Signal  →", "Глава II  /  Под сигналом  →"],
+  "unlockHint": ["Chapter II unlocks when you finish this chapter.", "Пройдите эту главу, чтобы открыть вторую."],
+  "sessionUnlock": ["Chapter II is open for this tab only.", "Глава II доступна только в этой вкладке."],
+  "storageError": ["Enable site storage to save completion and open Chapter II.", "Разрешите хранение данных сайта для открытия главы II."],
   "normal": ["Normal", "Обычный"],
   "hardcore": ["Hardcore", "Хардкор"],
   "choose": ["Select difficulty", "Выберите режим"],

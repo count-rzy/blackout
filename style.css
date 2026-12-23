@@ -136,6 +136,21 @@ button:focus-visible {
 #start:disabled {
   background: #434548;
 }
+#chapterTwo, #chapterHint {
+  display: block;
+  color: #b8c8cb;
+  margin-top: 1.2vh;
+  font-size: .87em;
+  line-height: 1.35;
+  text-align: left;
+}
+#chapterTwo {
+  color: #ffe2b4;
+  min-height: 42px;
+  border-bottom: 1px solid #ad8861;
+  letter-spacing: .05em;
+}
+#chapterTwo:hover { color: white; }
 h2 { font-size: 1em; letter-spacing: .2em; text-transform: uppercase; margin: 0 0 1.6vh; }
 #modes { border-top: 1px solid #adb8be55; padding-top: 2.4vh; max-width: 43vh; }
 .tabs { display: flex; gap: .8em; }

@@ -246,8 +246,13 @@ try {
   }
   assert.equal((await snapshot()).mode, 'sending');
   assert(await page.isHidden('#ds-actions'));
+  assert(await page.isHidden('#chapterTwo'));
+  await page.evaluate(() => { for (let i = 0; i < 280; i++) qa.step(); });
+  assert.equal((await snapshot()).mode, 'end');
+  await check('#chapterTwo');
   console.log('PASS touch-only puzzles, three carriers and transmit with fixture progression');
   await page.reload();
+  await page.waitForSelector('#chapterTwo:visible');
   assert.equal(await speed.inputValue(),'4');
   await tap('#en');
   await tap('#hardcore');

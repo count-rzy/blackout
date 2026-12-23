@@ -3,6 +3,13 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const mobile = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const android = join(mobile, 'android');
+const gradle = join(android, 'app', 'build.gradle');
+const app = readFileSync(gradle, 'utf8');
+if (!app.includes('applicationId "com.count.rzy.deadsignal"') ||
+    !/versionCode [12]\b/.test(app) || !/versionName "1\.[01]"/.test(app))
+  throw Error('Unexpected Android template or version');
+writeFileSync(gradle, app.replace(/versionCode [12]\b/, 'versionCode 2')
+  .replace(/versionName "1\.[01]"/, 'versionName "1.1"'));
 const manifestPath = join(android, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!existsSync(manifestPath)) throw new Error('Generate Android first: npx cap add android');
 const manifest = readFileSync(manifestPath, 'utf8');

@@ -42,7 +42,7 @@ jobs:
       - name: Check encounter rules and headless touch input
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test game.test.mjs tests/director.test.mjs tests/generator.test.mjs tests/locale.test.mjs
+          npm test
           cd mobile
           node scripts/touch-test.mjs
       - name: Generate and configure native Android project
@@ -61,6 +61,8 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk DEAD-SIGNAL-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose DEAD-SIGNAL-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging DEAD-SIGNAL-debug.apk > "$RUNNER_TEMP/manifest.txt"
+          grep -F "package: name='com.count.rzy.deadsignal' versionCode='2' versionName='1.1'" "$RUNNER_TEMP/manifest.txt"
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile

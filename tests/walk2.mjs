@@ -37,10 +37,14 @@ export async function traverse(page, hard) {
       const route = path(qa.player(), dest, qa.doors());
       if (!route.length)
         throw Error('No path ' + JSON.stringify({ i, log, state: qa.state, p: qa.player() }));
-      press('ShiftLeft');
+      // Approach the pump quietly, and leave the last known location
+      // without leading the Listener straight to the gate.
+      const sneak = !hard && (i === 5 || i === 1);
+      if (sneak) tap('KeyC');
+      else press('ShiftLeft');
       press('KeyW');
       for (const next of route) {
-        for (let j = 0; j < 22; j++) {
+        for (let j = 0; j < 36; j++) {
           const p = qa.player(),
             dx = next.x - p.x,
             dz = next.z - p.z;
@@ -56,11 +60,12 @@ export async function traverse(page, hard) {
             continue routeLoop;
           }
           if (qa.mode !== 'play') return { log, mode: qa.mode, at: i, frames, p: qa.player() };
-          if (j === 21) throw Error('Stuck ' + JSON.stringify({ p, next, i }));
+          if (j === 35) throw Error('Stuck ' + JSON.stringify({ p, next, i }));
         }
       }
       press('KeyW', false);
       press('ShiftLeft', false);
+      if (sneak) tap('KeyC');
       aim(0, -0.16);
       step();
       tap('KeyE');

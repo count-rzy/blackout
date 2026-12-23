@@ -12,7 +12,10 @@ for (const name of ['index.html', 'style.css', 'src/main.js', 'src/display.js', 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const name of ['LICENSE', 'NOTICE']) cpSync(join(root, name), join(out, name));
-for (const name of ['src', 'vendor']) cpSync(join(root, name), join(out, name), { recursive: true });
+for (const name of ['src', 'vendor', 'below']) cpSync(join(root, name), join(out, name), {
+  recursive: true, filter: path => !path.endsWith('.gitattributes'),
+});
+cpSync(join(root, 'below.html'), join(out, 'below.html'));
 cpSync(join(root, 'style.css'), join(out, 'style.css'));
 let html = read('index.html');
 const head = `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />

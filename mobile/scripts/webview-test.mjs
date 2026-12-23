@@ -28,8 +28,8 @@ async function evaluate(expression) {
   assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
   return result.result.value;
 }
-async function wait(expression) {
-  for (let i = 0; i < 60; i++) {
+async function wait(expression, attempts = 60) {
+  for (let i = 0; i < attempts; i++) {
     if (await evaluate(expression)) return;
     await delay(500);
   }
@@ -67,6 +67,27 @@ try {
   }
   await wait(cells + ' === "▮▮▮▮▯"');
   console.log('PASS offline Android landscape, touch and charges', process.argv[2]);
+  if (process.argv[2] === 'resume') {
+    // Disposable emulator only. The real victory trigger is tested in the
+    // browser journeys. Here seed just the completion marker via CDP.
+    assert.equal(await evaluate('localStorage.getItem("relay.chapterOne.complete")'), null);
+    await evaluate('localStorage.setItem("relay.chapterOne.complete","1")');
+    await send('Page.navigate', { url: 'https://localhost/index.html' });
+    await wait('document.querySelector("#chapterTwo:not([hidden])") !== null');
+    await evaluate('document.querySelector("#chapterTwo").scrollIntoView({block:"center"})');
+    await tap('#chapterTwo');
+    await wait('location.pathname === "/below.html" && !!document.querySelector("#quality option") && !!document.querySelector("#start:enabled")', 240);
+    await evaluate('document.querySelector("#start").scrollIntoView({block:"center"})');
+    await tap('#start');
+    await wait('!document.querySelector("#touch").hidden');
+    await evaluate('document.getElementById("skip").click()');
+    await wait('!document.querySelector("#actions").hidden');
+    await tap('#crouch');
+    await wait('document.querySelector("#crouch").getAttribute("aria-pressed") === "true"');
+    await tap('#pauseTouch');
+    await wait('!document.querySelector("main").hidden');
+    console.log('PASS offline Chapter II WebView launch, crouch and pause with completion fixture');
+  }
 } finally {
   socket.close();
 }

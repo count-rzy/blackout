@@ -17,10 +17,12 @@ try {
     viewport: { width: 844, height: 390 },
   });
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', (r) => {
     if (r.url().includes('/below/assets/')) requested.add(r.url().split('/below/assets/')[1]);
   });
   await page.addInitScript(() => {
+    localStorage.setItem('relay.chapterOne.complete', '1');
     Element.prototype.requestPointerLock = async () => {
       throw Error('Unexpected pointer lock on mobile');
     };
@@ -32,7 +34,7 @@ try {
       body:
         (await response.text()) +
         `
-      window.probe=()=>({z,yaw,grounded:walker.grounded,access:state.access,mode,quality,high:display.high,width:canvas.width,torch:torch.visible,
+      window.probe=()=>({z,yaw,grounded:walker.grounded,crouched:walker.crouched,noise:document.querySelector('#volume').textContent,access:state.access,mode,quality,high:display.high,width:canvas.width,torch:torch.visible,
         gpu:view.renderer.info.memory,loads:performance.getEntriesByType('navigation').length});
       window.initialRenderer=view.renderer;
       window.same=()=>initialRenderer===view.renderer;
@@ -85,10 +87,21 @@ try {
   await page.tap('#jump');
   await page.waitForFunction(() => !probe().grounded, null, { timeout: 4000 });
   await page.waitForFunction(() => probe().grounded);
+  await page.tap('#crouch');
+  assert.equal((await probe()).crouched, true);
+  await page.tap('#jump');
+  assert.ok((await probe()).grounded);
   const cdp = await page.context().newCDPSession(page);
   const dispatch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await dispatch('touchStart', [{ x: 112, y: 298, id: 1 }]);
   await dispatch('touchMove', [{ x: 112, y: 215, id: 1 }]);
+  await page.waitForFunction(() => probe().z < 42 && probe().noise === '0%');
+  await page.screenshot({ path: '.qa/crouch-touch.jpg' });
+  await dispatch('touchEnd', []);
+  await page.tap('#crouch');
+  await dispatch('touchStart', [{ x: 112, y: 298, id: 1 }]);
+  await dispatch('touchMove', [{ x: 112, y: 215, id: 1 }]);
+  await page.waitForFunction(() => probe().noise === '70%');
   await page.waitForFunction(() => probe().z < 41);
   await dispatch('touchEnd', []);
   await dispatch('touchStart', [{ x: 544, y: 205, id: 2 }]);

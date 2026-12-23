@@ -19,8 +19,9 @@ export function utilities(b, p, plate, scatter, detailed) {
       const sag = (t) => y + 0.35 - t * 1.7 - 4 * t * (1 - t) * (0.9 + dx * 0.12);
       for (let j = 0; j < 12; j++) {
         const a = sag(j / 12), c = sag((j + 1) / 12);
+        const width = detailed ? 0.045 : 0.11;
         b('rubber', 31 + dx, (a + c) / 2, z - (j + 0.5) * 1.25,
-          0.033, 0.033, Math.hypot(1.25, c - a) + 0.01, Math.atan2(c - a, 1.25));
+          width, width, Math.hypot(1.25, c - a) + 0.01, Math.atan2(c - a, 1.25));
       }
     }
   }

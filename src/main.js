@@ -4,6 +4,7 @@ import { t } from './locale.js';
 import { nextConfig } from './generator.js';
 import { normal } from './difficulty.js';
 import { menus } from './menu.js';
+import { completeChapterOne } from './chapters.js';
 import * as T from '../vendor/three.module.min.js';
 import { sky, title, watcher, motes, haze, torch } from './art.js';
 import { events, transmission } from './events.js';
@@ -288,7 +289,7 @@ function boot() {
     menu.classList.toggle('dead', !!reason);
     film.hidden = hud.hidden = true;
     menu.hidden = false;
-    ui.show(mode);
+    ui.show(mode, reason ? undefined : completeChapterOne());
     screen.release(true);
   }
   function restart() {

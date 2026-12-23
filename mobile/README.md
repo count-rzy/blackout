@@ -1,4 +1,10 @@
-# DEAD SIGNAL for Android · MOBILE-02
+# DEAD SIGNAL for Android · Chapters I and II
+
+The dual-chapter debug build uses `com.count.rzy.deadsignal`, version 1.1 (2). Each CI run creates a temporary debug signing key. Installing over a differently signed build will fail. Keep any previous install with data you need. No release upload is part of the build.
+
+Finish the final transmission in either difficulty to unlock Chapter II on the ending screen and main menu. Completion stays in the app's WebView storage. The browser and the APK have separate progress.
+
+Chapter II has its own touch controls. Walk with the left stick, look by dragging on the right, use ↓ to toggle silent crouch, ↑ to jump, F for light, E for interaction, ☷ for the journal. The Listener follows sounds. Leave a noisy machine quietly after use. The sound meter also works when audio is muted.
 
 This test build bundles the game and Three.js in a Capacitor WebView. It needs no game server after installation. Staging writes to `mobile/www/`. The generated Android project and test hooks stay out of the desktop game and Windows archive.
 

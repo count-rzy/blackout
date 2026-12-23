@@ -1,7 +1,8 @@
 import { figure } from './figure.js';
+import { guidance } from './navigation.js';
 import { mount } from './mount.js';
 import { soundscape } from './acoustics.js';
-import { createEnemy, think, noise, investigate } from './entity.js';
+import { createEnemy, think, noise, volume } from './entity.js';
 import { act, checkpoint, fresh, goal, saves, safe } from './mission.js';
 import { feedback } from './feedback.js';
 import { body, jump, integrate, stick } from './movement.js';
@@ -21,7 +22,8 @@ let ru = preference('belowLanguage', language) === 'ru',
   sound = preference('belowSound') !== 'off';
 const t = (en, local) => (ru ? local : en);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mobile = navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches;
+const mobile = window.Capacitor?.getPlatform?.() === 'android' ||
+  (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
 const display = { mobile, high: preference('belowResolution', mobile ? 'low' : 'high') === 'high' };
 let quality = profiles[preference('belowQuality')] ? Number(preference('belowQuality')) : mobile ? 0 : 1;
 let view = stage(canvas, profiles[quality], await load(quality === 0), display);
@@ -70,8 +72,8 @@ function copy() {
         ) +
         '\n\n' +
         t(
-          'WASD · Shift run · Mouse / arrows look · E use · F light · Space jump / skip · Tab log · A/D select · Esc pause',
-          'WASD · Shift бег · Мышь / стрелки обзор · E действие · F фонарь · Пробел прыжок / пропуск · Tab журнал · A/D выбор · Esc пауза',
+          'WASD walk · Shift run · C crouch · E use · F light · Space jump / skip · Tab log · Esc pause',
+          'WASD ходьба · Shift бег · C присесть · E действие · F фонарь · Пробел прыжок / пропуск · Tab журнал · Esc пауза',
         );
   $('help').style.whiteSpace = 'pre-line';
   $('quality').replaceChildren(
@@ -81,6 +83,9 @@ function copy() {
     ).map((label, i) => new Option(label, i, false, i === quality)),
   );
   $('level').textContent = t('Graphics', 'Графика') + ' ';
+  $('sensitivity').textContent = t('Look speed', 'Обзор');
+  $('difficulty').options[0].textContent = t('Easy', 'Легко');
+  $('difficulty').options[1].textContent = t('Hardcore', 'Хардкор');
   $('pixels').textContent = t('Resolution', 'Разрешение') + ' ';
   $('resolution').replaceChildren(
     ...[t('Low', 'Низкое'), t('High', 'Высокое')].map(
@@ -92,9 +97,20 @@ function copy() {
       $('help').textContent.split('\n')[0] +
       ' ' +
       t(
-        'Drag left to walk, right to look. E to interact, F for the light.',
-        'Слева движение, справа обзор. E — действие, F — фонарь.',
+        'Drag left to walk, right to look. ↓ crouch, ↑ jump, E use, F light, ☷ log.',
+        'Слева движение, справа обзор. ↓ присесть, ↑ прыжок, E действие, F фонарь, ☷ журнал.',
       );
+  const hush = t('The Black Listener is blind. The first sound draws it in. The next starts a hunt. Crouch and move away quietly.',
+    'Чёрный Слушатель слеп. На первый звук он идёт, на повторный бежит. Присядьте и тихо уйдите с места шума.');
+  if (mode === 'menu') $('help').textContent += '\n\n' + hush;
+  $('crouch').setAttribute('aria-label', t('Crouch', 'Присесть'));
+  $('jump').setAttribute('aria-label', t('Jump', 'Прыжок'));
+  $('action').setAttribute('aria-label', t('Use', 'Действие'));
+  $('light').setAttribute('aria-label', t('Light', 'Фонарь'));
+  $('mapTouch').setAttribute('aria-label', t('Log', 'Журнал'));
+  $('closePanel').textContent = mobile ? t('Close', 'Закрыть') : t('Q · Close', 'Q · Закрыть');
+  $('stationControls').textContent = mobile ? t('Tap a control below', 'Нажмите на нужную кнопку') :
+    t('A / D · select    E · confirm', 'A / D · выбор    E · подтвердить');
   $('skip').textContent = t('Skip', 'Пропустить');
   $('difficulty').value = level;
   $('difficulty').hidden = mode !== 'menu';
@@ -103,7 +119,7 @@ function copy() {
       ? level === 'easy'
         ? t('Easy · More checkpoints, route hints', 'Легко · Частые точки и подсказки')
         : t('Hardcore · One checkpoint at security', 'Хардкор · Одна точка на посту охраны')
-      : level + '  /  ' + (slot?.point || 'A');
+      : $('difficulty').selectedOptions[0].textContent + '  /  ' + (slot?.point || 'A');
   $('continue').hidden = !(mode === 'menu' ? db.read(level) : mode === 'pause');
   $('continue').textContent =
     mode === 'menu' ? t('Continue', 'Продолжить') : t('Restore checkpoint', 'С контрольной точки');
@@ -117,14 +133,11 @@ function copy() {
         : t('New run', 'Новый забег');
   if (mode === 'death') {
     $('title').textContent = t('SIGNAL LOST', 'СИГНАЛ ПОТЕРЯН');
-    $('help').textContent = t(
-      'It caught you. Turn off your light and break sight behind machinery.',
-      'Оно настигло вас. Погасите фонарь и скройтесь за оборудованием.',
-    );
+    $('help').textContent = hush;
     $('start').textContent = t('Retry · ', 'Возродиться · ') + slot.point;
   }
   if (mode === 'pause')
-    $('help').textContent = feedback(state, t).objective + '\n' + feedback(state, t).journal;
+    $('help').textContent = [feedback(state, t).objective, feedback(state, t).journal, hush].filter(Boolean).join('\n\n');
   if (mode === 'end') {
     $('title').textContent = t('TRANSMITTED · 05:24', 'ПЕРЕДАНО · 05:24');
     $('help').textContent =
@@ -191,8 +204,26 @@ const db = saves({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => l
 function flags() {
   return { ...state, gate: state.gate && lift >= 0.72 };
 }
-function playerInfo() {
-  return { x, z, yaw, light: torch.visible };
+let pulse = 0, pulseUntil = 0, lure = null, jumping = false;
+let guide = null, guideKey = '', guideTime = 0;
+function emit(percent, source = { x, z }) {
+  if (elapsed >= pulseUntil || percent >= pulse) {
+    pulse = percent;
+    pulseUntil = elapsed + (percent >= volume.use ? 0.72 : 0.34);
+  }
+  noise(enemy, source, percent, flags());
+}
+function crouch() {
+  if (mode !== 'play' || device >= 0 || !walker.grounded) return;
+  walker.crouched = !walker.crouched;
+  if (pulse <= volume.run) pulseUntil = 0;
+  $('crouch').setAttribute('aria-pressed', String(walker.crouched));
+  nextStep = walk;
+}
+function leap() {
+  if (!jump(walker)) return;
+  jumping = true;
+  emit(volume.jump);
 }
 function redraw() {
   world.update(
@@ -214,6 +245,11 @@ function restart(record) {
   pitch = -0.075;
   Object.assign(walker, body(z));
   harness.reset();
+  pulse = pulseUntil = guideTime = 0;
+  guideKey = '';
+  lure = guide = null;
+  jumping = false;
+  $('crouch').setAttribute('aria-pressed', 'false');
   walk = nextStep = signal = elapsed = until = deathTime = decoyAt = savedUntil = 0;
   motor = -1;
   lift = state.gate ? 1 : 0;
@@ -222,7 +258,7 @@ function restart(record) {
   resume = record ? 'play' : 'intro';
   slot = record || { point, data: { ...state } };
   if (!record) db.write(state, 'A');
-  enemy = createEnemy(level, { x, z }, flags(), state.mill || state.pump);
+  enemy = createEnemy(level, { x, z }, flags());
   lastStage = enemy.stage;
   torch.visible = true;
   keys.clear();
@@ -241,28 +277,28 @@ function showObjective(duration = 5) {
 function updateHud() {
   const active = mode === 'play' && device < 0;
   const compass = $('compass');
-  compass.hidden = !active || level !== 'easy' || elapsed > goalUntil;
+  const current = goal(state);
+  const board = current === 'both' && !state.read;
+  compass.hidden = !active || level !== 'easy';
   if (!compass.hidden) {
-    const id = {
-      both: x > 0 ? 5 : 4,
-      mill: 4,
-      pump: 5,
-      feed: 1,
-      lift: 2,
-      archive: 3,
-      record: 7,
-      security: 6,
-      exit: 8,
-    }[goal(state)];
-    const [a, , b] = stations[id];
-    const bearing = Math.atan2(a - x, z - b) + yaw;
-    const degrees = Math.round((bearing * 180) / Math.PI);
-    compass.textContent =
-      t('Bearing', 'Направление') + '  ' + Math.round(Math.hypot(a - x, b - z)) + t(' m', ' м') + '  ';
-    const needle = document.createElement('b');
-    needle.textContent = '↑';
-    needle.style.transform = 'rotate(' + degrees + 'deg)';
-    compass.append(needle);
+    const id = board ? 0 : {
+      both: x > 0 ? 5 : 4, mill: 4, pump: 5, feed: 1, lift: 2, archive: 3,
+      record: 7, security: 6, exit: 8,
+    }[current];
+    const key = [id, state.gate && lift >= 0.72, state.drain, state.access, state.escape].join('/');
+    if (elapsed >= guideTime || key !== guideKey) {
+      guide = guidance({ x, z }, id, flags());
+      guideKey = key;
+      guideTime = elapsed + 0.24;
+    }
+    if (!guide) compass.hidden = true;
+    else {
+      const bearing = Math.atan2(guide.x - x, z - guide.z) + yaw;
+      $('needle').style.transform = 'rotate(' + bearing + 'rad)';
+      const tag = [t('Board', 'Табличка'), '01', '02', 'H', 'C', 'D', 'G', 'F', 'I'][id];
+      const label = tag + ' · ' + (guide.near ? t('Aim here', 'Наведите точку') : guide.distance + t(' m', ' м'));
+      if ($('waypoint').textContent !== label) $('waypoint').textContent = label;
+    }
   }
   $('objective').hidden = !active || (elapsed > goalUntil && elapsed > savedUntil);
   if (!$('objective').hidden) {
@@ -282,13 +318,28 @@ function updateHud() {
       stamp = id;
     }
   }
-  const danger = ['alert', 'chase', 'grab'].includes(enemy.stage);
-  $('threat').hidden = mode !== 'play' || !danger;
-  if (mode === 'play' && danger)
-    $('threat').textContent =
-      enemy.stage === 'alert'
-        ? t('Two clicks · hide', 'Два щелчка · укройтесь')
-        : t('Run · break sight', 'Бегите · скройтесь из виду');
+  const threat = $('threat'), meter = $('noiseLevel');
+  $('telemetry').classList.toggle('panel', device >= 0);
+  $('touch').classList.toggle('panel', device >= 0);
+  meter.hidden = mode !== 'play';
+  if (!meter.hidden) {
+    const level = elapsed < pulseUntil ? pulse : 0;
+    const stance = (walker.crouched ? t('Crouched', 'Сидя') : t('Noise', 'Шум'));
+    if ($('stance').textContent !== stance) $('stance').textContent = stance;
+    if ($('volume').textContent !== level + '%') {
+      $('volume').textContent = level + '%';
+      meter.style.setProperty('--level', level + '%');
+      meter.style.setProperty('--ink', level >= 70 ? '#ff8060' : '#a5dad3');
+    }
+  }
+  threat.hidden = mode !== 'play' || enemy.stage === 'patrol' || enemy.stage === 'dead';
+  if (!threat.hidden) {
+    const label = enemy.hold ? t('Contact!', 'Он рядом!') :
+      enemy.stage === 'hunt' ? t('Hunt · leave quietly', 'Охота · тихо отойдите') :
+      enemy.stage === 'search' ? t('Searching · stay quiet', 'Ищет · не шумите') :
+        t('Noise heard · crouch ', 'Шум услышан · присядьте ') + (mobile ? '↓' : 'C');
+    if (threat.textContent !== label) threat.textContent = label;
+  }
   $('actions').hidden = !active;
   $('dot').hidden = !active;
 }
@@ -333,10 +384,11 @@ function operate(id, key) {
     return;
   }
   const event = act(state, id, key);
+  const loud = ['decoy', 'fault', 'door', 'drain', 'signal', 'mill', 'pump', 'security'].includes(event);
+  emit(loud ? volume.alarm : event === 'click' ? volume.switch : volume.use);
   const error = event === 'fault' || event === 'blocked' || event === 'feed';
   if (event === 'click' || event === 'reset' || (error && device >= 0)) {
     cue(event === 'fault' ? 'fault' : 'click');
-    if (error) noise(enemy, playerInfo(), level === 'easy' ? 6 : 18, flags());
     $('error').textContent = error ? feedback(state, t).messages[event] : '';
     showPanel();
     return;
@@ -345,7 +397,8 @@ function operate(id, key) {
   if (event === 'decoy') {
     decoyAt = elapsed + 12;
     cue('grind');
-    noise(enemy, playerInfo(), 29, flags());
+    // A delayed second pulse lets the player leave the machine in silence.
+    lure = { x, z, at: elapsed + 1.8 };
   } else
     cue(
       {
@@ -362,19 +415,6 @@ function operate(id, key) {
       }[event] || 'click',
       5,
     );
-  if (event === 'pump' || event === 'mill') {
-    if (enemy.stage === 'dormant') {
-      enemy = createEnemy(level, playerInfo(), flags(), true);
-      investigate(enemy, playerInfo());
-      cue('watch', -0.55);
-    } else noise(enemy, playerInfo(), 26, flags());
-  }
-  if (event === 'security' || event === 'record') {
-    noise(enemy, playerInfo(), 22, flags());
-    if (event === 'security') investigate(enemy, { x: 0, z: -5 });
-  }
-  if (event === 'drain' || event === 'door') investigate(enemy, { x: event === 'drain' ? 21 : 0, z: 2 });
-  if (event === 'trace') voice(108, true);
   const point = checkpoint(state, event);
   if (point) {
     slot = { point, data: { ...state } };
@@ -410,10 +450,7 @@ function interact() {
     (id === 6 && state.record && !state.access) ||
     (id === 3 && state.access && !state.escape)
   ) {
-    if (enemy.stage === 'grab') {
-      report('alert');
-      return;
-    }
+    emit(volume.use);
     device = id;
     selection = 0;
     keys.clear();
@@ -428,18 +465,18 @@ function interact() {
   operate(id);
 }
 function danger(dt) {
-  const p = playerInfo();
-  think(enemy, p, dt, flags());
+  if (lure && elapsed >= lure.at) {
+    noise(enemy, lure, volume.alarm, flags());
+    cue('grind');
+    lure = null;
+  }
+  think(enemy, { x, z }, dt, flags());
   if (enemy.stage !== lastStage) {
     lastStage = enemy.stage;
-    if (['alert', 'grab'].includes(lastStage)) closeDevice(false);
-    if (lastStage === 'alert') {
-      cue('click');
-      locate(Math.sin(enemy.angle - yaw), 1);
-    }
-    if (lastStage === 'chase') cue('grind');
-    if ((lastStage === 'search' || lastStage === 'investigate') && elapsed > until) report(lastStage, 1.6);
+    if (lastStage === 'investigate') cue('click');
+    if (lastStage === 'hunt') cue('grind');
     if (lastStage === 'dead') {
+      closeDevice(false);
       cue('caught');
       deathTime = 0;
       mode = 'dying';
@@ -447,7 +484,7 @@ function danger(dt) {
     }
   }
   if (enemy.route.length && Math.hypot(x - enemy.x, z - enemy.z) < 14 && elapsed >= clock) {
-    clock = elapsed + (enemy.stage === 'chase' ? 0.36 : 0.81);
+    clock = elapsed + (enemy.stage === 'hunt' ? 0.36 : 0.81);
     locate(
       Math.max(-1, Math.min(1, ((enemy.x - x) * Math.cos(yaw) - (enemy.z - z) * Math.sin(yaw)) / 8)),
       0.46,
@@ -457,7 +494,7 @@ function danger(dt) {
 function stop(next) {
   if (!panel.hidden || ['pause', 'end', 'death'].includes(mode)) return;
   closeDevice(false);
-  $('compass').hidden = true;
+  $('compass').hidden = $('noiseLevel').hidden = true;
   $('objective').hidden = $('threat').hidden = true;
   resume = mode;
   mode = next;
@@ -504,13 +541,17 @@ function move(dt) {
   pitch = MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt, -1.42, 1.42);
   const f = key('KeyW') - key('KeyS'),
     r = key('KeyD') - key('KeyA'),
-    run = key('ShiftLeft') || key('ShiftRight');
+    run = !walker.crouched && (key('ShiftLeft') || key('ShiftRight'));
   const result = integrate(walker, x, z, yaw, f, r, run, dt, flags());
   const dx = result.x - x, dz = result.z - z;
   if (walker.grounded) walk += Math.hypot(dx, dz);
   ({ x, z } = result);
-  if (result.landed || walk > nextStep) {
-    step(z > 8 ? 'gravel' : z < 0 ? 'metal' : 'concrete', run, result.landed);
+  if (result.landed || (walker.grounded && walk > nextStep)) {
+    if (result.landed || !walker.crouched) {
+      step(z > 8 ? 'gravel' : z < 0 ? 'metal' : 'concrete', run, result.landed);
+      if (!result.landed || !jumping) emit(result.landed ? volume.jump : run ? volume.run : volume.walk);
+    }
+    if (result.landed) jumping = false;
     nextStep = walk + (result.landed ? 0.62 : run ? 1.32 : 0.87);
   }
   harness.follow(camera, x, z, walker, yaw, pitch, dx, dz, result.landed, elapsed, dt, reduced);
@@ -546,7 +587,7 @@ function tick(now) {
     caption =
       intro > 4.8
         ? t('RELAY 07   /   87.6 MHz', 'РЕТРАНСЛЯТОР 07   /   87.6 МГц')
-        : t('Space   /   Skip', 'Пробел   /   Пропустить');
+        : mobile ? '' : t('Space   /   Skip', 'Пробел   /   Пропустить');
     if (intro >= 8) {
       mode = 'play';
       runStart = elapsed;
@@ -556,7 +597,8 @@ function tick(now) {
     if (device < 0) move(dt);
     danger(dt);
     const id = device < 0 ? target() : -1;
-    if (elapsed < until) caption = message(notice);
+    for (const key of ['dot', 'action']) $(key).classList.toggle('ready', id >= 0);
+    if (elapsed < until && device < 0) caption = message(notice);
     if (id >= 0) caption += (caption ? '\n' : '') + 'E  /  ' + feedback(state, t).names[id];
   } else if (mode === 'dying') {
     deathTime += dt;
@@ -579,7 +621,7 @@ function tick(now) {
       $('tape').hidden = true;
       report('escape', 6);
       showObjective(8);
-      investigate(enemy, { x: 0, z: -16 });
+      emit(volume.alarm);
       cue('door');
     }
   }
@@ -642,8 +684,9 @@ listen(window, 'keydown', (e) => {
   if (mode === 'intro' && e.code === 'Space') intro = 8;
   if (mode === 'play' && e.code === 'Space') {
     e.preventDefault();
-    jump(walker);
+    leap();
   }
+  if (e.code === 'KeyC') crouch();
   if (mode === 'play' && e.code === 'KeyE') interact();
   if (mode === 'play' && e.code === 'KeyF') {
     torch.visible = !torch.visible;
@@ -660,6 +703,7 @@ listen(canvas, 'mousedown', (e) => {
   if (!mobile && e.button === 0 && mode === 'play' && device < 0 && !document.pointerLockElement)
     canvas.requestPointerLock()?.catch(() => tell('lock'));
 });
+listen(document, 'dead-signal:pause', () => stop('pause'));
 listen(window, 'blur', () => stop('pause'));
 listen(document, 'pointerlockchange', () => {
   if (!document.pointerLockElement && device < 0 && !['dying', 'death'].includes(mode)) stop('pause');
@@ -687,8 +731,9 @@ $('gain').value = preference('belowGain', preference('touchSensitivity', '2') ||
 $('gain').oninput = () => save('belowGain', $('gain').value);
 $('gainLabel').hidden = !mobile;
 if (mobile) {
+  $('crouch').onpointerdown = crouch;
   $('jump').onpointerdown = () => {
-    if (mode === 'play') jump(walker);
+    if (mode === 'play') leap();
   };
   $('pauseTouch').onclick = () => stop('pause');
   $('skip').onclick = () => {
@@ -706,6 +751,7 @@ if (mobile) {
     if (mode !== 'play' || device >= 0) return;
     canvas.setPointerCapture(e.pointerId);
     if (e.clientX < innerWidth * 0.46) {
+      if ([...pointers.values()].some(p => p.walk)) return;
       $('stick').hidden = false;
       $('stick').style.left = e.clientX + 'px';
       $('stick').style.top = e.clientY + 'px';

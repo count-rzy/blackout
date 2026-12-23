@@ -5,6 +5,7 @@ import { detailing } from './industrial.js';
 import * as T from '../vendor/three.module.min.js';
 import { builder, seeded } from './render.js';
 import { ground } from './route.js';
+import { barriers } from './layout.js';
 
 export function build(scene, profile, ru, assets) {
   const { add: b, pipe: p, mats, finish } = builder(scene, assets),
@@ -86,13 +87,28 @@ export function build(scene, profile, ru, assets) {
   quarry(scene, assets, profile);
   // Thin transition cap closes the ramp joint across the full carriageway.
   b('steel', 0, 0.013, 8, 13, 0.026, 0.24, slope / 2);
-  b('road', 0, -0.21, 4, 14, 0.42, 8);
+  b('road', 0, -0.21, 4, 13, 0.42, 8);
   b('road', 0, ground(28) - 0.21, 28.032, 13, 0.425, 40.51, slope);
+  // Retain the upper ramp down to the irregular pit bed. Offset the
+  // foundation vertically, not along the slope normal, to keep the lip flush.
+  b('cement', 0, ground(40) - 5.21, 40, 12.94, 10, 16.4, slope);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 2.02;
+    p('steel', x, ground(45.7) + 1.24, 45.7, 0.053, 1.5);
+    if (i > -3) {
+      for (const h of [1.14, 1.94]) p('dark', x - 1.01, ground(45.7) + h, 45.7, 0.044, 2.02, 0, half);
+    }
+  }
+  for (const [x, z] of barriers) {
+    const s = Math.sign(x);
+    b('dark', s * 6.154, ground(z) + 0.39, z, 0.04, 0.2, 0.55, slope);
+    b('amber', s * 6.127, ground(z) + 0.39, z, 0.026, 0.105, 0.36, slope);
+  }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 12; i++) {
       if (i === 4 || i === 5) continue;
       const z = 9.6 + i * 3.22;
-      b('cement', s * 6.46, ground(z) + 0.27, z, 0.6, 0.72, 3.19, slope);
+      b('cement', s * 6.46, ground(z) + 0.27, z, 0.6, 0.72, 3.258, slope);
       b('amber', s * 6.46, ground(z) + 0.67, z, 0.59, 0.09, 0.39, slope);
       if (i % 3 === 0) {
         p('steel', s * 6.4, ground(z) + 1.25, z, 0.055, 1.3);
@@ -279,6 +295,8 @@ export function build(scene, profile, ru, assets) {
   translate(ru);
   function update(phase, lift, spin, flicker, signal) {
     leaf.position.y = lift * 3.3;
+    // Slats retract into the lintel rather than emerging through the roof.
+    for (const part of leaf.children) part.visible = part.position.y + leaf.position.y < 3.57;
     wheel.rotation.z = spin;
     lever.rotation.z = phase >= 2 ? 1.2 : 0;
     spill.material.opacity = flicker ? 0.07 : 0.74;

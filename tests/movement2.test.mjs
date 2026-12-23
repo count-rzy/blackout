@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { body, jump, integrate, stick } from '../below/movement.js';
 
+test('crouching lowers view and overrides jump and sprint until released', () => {
+  const b = body(5);
+  b.crouched = true;
+  assert.ok(!jump(b));
+  let z = 5;
+  for (let i = 0; i < 60; i++) z = integrate(b, 0, z, 0, 1, 0, true, 1 / 60, {}).z;
+  assert.ok(Math.abs(z - 3.75) < 0.001);
+  assert.ok(Math.abs(b.drop - 0.55) < 0.001);
+  b.crouched = false;
+  assert.ok(jump(b));
+});
+
 test('stair support follows each tread, tall lip requires a jump', () => {
   const b = body(22);
   let z = 22;
