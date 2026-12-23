@@ -1,0 +1,44 @@
+name: Publish DEAD SIGNAL v1.1.0
+on:
+  workflow_dispatch:
+    inputs:
+      android_run:
+        description: Successful Android build run for the release source
+        required: true
+        default: '51263894677'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run journey
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.android_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN --jq .conclusion)" = success
+          source=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN --jq .head_sha)
+          git fetch origin "$source"
+          git diff --exit-code "$source" HEAD -- below below.html src index.html style.css vendor mobile
+          mkdir -p dist/DEAD-SIGNAL/tests
+          cp index.html below.html style.css package.json START_DEAD_SIGNAL.cmd START_BELOW_THE_SIGNAL.cmd LICENSE NOTICE README.md dist/DEAD-SIGNAL/
+          cp -R src vendor below dist/DEAD-SIGNAL/
+          cp tests/server.mjs tests/launch.mjs dist/DEAD-SIGNAL/tests/
+          sed -i 's/\r$//; s/$/\r/' dist/DEAD-SIGNAL/*.cmd
+          (cd dist && zip -qr DEAD-SIGNAL-Windows.zip DEAD-SIGNAL)
+          gh run download "$RUN" --name DEAD-SIGNAL-debug-APK --dir dist
+          mv dist/DEAD-SIGNAL-debug.apk dist/DEAD-SIGNAL-Android-1.1-debug.apk
+          (cd dist && sha256sum *.zip *.apk > SHA256SUMS.txt)
+          if gh release view v1.1.0 >/dev/null 2>&1; then exit 1; fi
+          gh release create v1.1.0 dist/*.zip dist/*.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "DEAD SIGNAL v1.1.0 — Below the Signal" --notes-file docs/RELEASE_NOTES_v1.1.0.md --latest
